@@ -3,13 +3,16 @@
 <resources>
     <string name="app_name">Lapin Tunnelma</string>
 
-    <string name="scene_fire">Takkatuli</string>
+    <string name="scene_fire">Tuli</string>
     <string name="scene_aurora">Revontulet</string>
+    <string name="scene_snowfall">Lumisade</string>
+    <string name="scene_candles">Kynttilät</string>
 
-    <string name="fire_classic">Perinteinen</string>
+    <string name="fire_far">Nuotio lumessa</string>
+    <string name="fire_close">Lähikuva</string>
 
     <string name="hint_scenes">Vasen ja oikea: vaihda maisemaa</string>
-    <string name="hint_variants">Ylös ja alas: vaihda väriä</string>
+    <string name="hint_variants">Ylös ja alas: lähikuva tai nuotio</string>
     <string name="hint_menu">OK: asetukset</string>
 
     <string name="menu_title">Asetukset</string>

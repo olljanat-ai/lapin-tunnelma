@@ -2,15 +2,17 @@
 
 **Nimi:** Lapin Tunnelma
 
-**Lyhyt kuvaus:** Revontulet ja takkatuli television täydeltä. Ilmainen, ei mainoksia.
+**Lyhyt kuvaus:** Revontulet, nuotio ja lumisade television täydeltä. Ilmainen, ei mainoksia.
 
 **Pitkä kuvaus:**
 
 Tuo Lapin rauha olohuoneeseen. Lapin Tunnelma muuttaa television ikkunaksi revontulten alle tai
-takkatulen ääreen.
+nuotion ääreen.
 
 • Revontulet jäätyneen järven yllä
-• Takkatuli neljällä eri värillä
+• Nuotio lumisessa metsässä ja lähikuva tulesta
+• Lumisade kuusimetsässä
+• Kynttilät talvisella ikkunalla
 • Uniajastin, himmennys, äänenvoimakkuus ja kello
 • Toimii ilman verkkoyhteyttä
 • Ei mainoksia, ei kirjautumista, ei tietojen keräämistä

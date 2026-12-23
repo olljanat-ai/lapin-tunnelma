@@ -7,8 +7,13 @@ Python 3 with numpy and scipy. On macOS use `gcc-14` from Homebrew or build in a
 |---|---|
 | `aurora.c` | `aurora_lake.mp4` |
 | `fire_classic.c` | `fire_classic.mp4` |
+| `fire_far.c` | `fire_far.mp4` |
+| `snowfall.c` | `snowfall.mp4` |
+| `candles.c` | `candles.mp4` |
 | `sound_fire.py` | `fire_crackle.wav` |
 | `sound_wind.py` | `wind.wav` |
+| `sound_snow.py` | `snow_hush.wav` |
+| `sound_candles.py` | `candle_room.wav` |
 
 ## Stills first
 
@@ -23,10 +28,9 @@ Python 3 with numpy and scipy. On macOS use `gcc-14` from Homebrew or build in a
       -c:v libx264 -profile:v high -level 4.1 -preset fast -crf 19 -maxrate 5M -bufsize 10M -g 60 \
       -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart aurora_lake.mp4
 
-`fire_classic.c` works the same way. `fire_colors.c run` starts ffmpeg itself and writes
-`tmp_driftwood.mp4`, `tmp_aurora.mp4` and `tmp_rainbow.mp4`; re-encode those with the settings above.
-Both fire programs cache the lit scene in `scene.bin`: delete it after changing the scene or camera,
-and never share one `scene.bin` between the two programs' folders.
+The other programs work the same way. Lighting takes a while before the first frame: up to 7 minutes
+for `fire_far.c` on two cores. Both fire programs cache the lit scene in `scene.bin`: delete it after
+changing the scene or camera, and never let the two programs share a folder.
 
 ## How the loops stay seamless
 

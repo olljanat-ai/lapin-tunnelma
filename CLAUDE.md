@@ -7,7 +7,8 @@ No ads, no tracking, no permissions, no network. MIT license.
 
 - Written without the Android SDK: the code was type-checked against hand-written stubs only.
   **It has never been compiled with Gradle or run on a device.** Your first job is to make it build.
-- Scenes ready: Revontulet (aurora_lake) and Takkatuli (four color variants).
+- Scenes ready: Revontulet (`aurora_lake`) and Tuli (`fire_far` campfire, `fire_classic` close-up).
+- First prototypes, good enough to show but expected to be replaced: Lumisade and Kynttilät.
 - Scenes still to make are specified in `docs/SCENES.md`.
 
 ## First session
@@ -40,10 +41,16 @@ Remote: left/right scene, up/down variant, OK menu, play/pause mute, Back close 
 - Media: only what this repo generates, or material whose license allows it. Record every outside
   source and its license in `docs/CREDITS.md`. No copyrighted music or film material.
 - Never commit signing keys or passwords.
-- The Play bundle's simple upload limit is 200 MB. Media is about 100 MB now, so check the total
+- The Play bundle's simple upload limit is 200 MB. Media is about 95 MB now, so check the total
   before adding a video. Files over 100 MB cannot be pushed to GitHub.
+
+## Next big step: Blender
+
+The user finds the generated scenes a little artificial and has chosen Blender with Cycles for new and
+replacement scenes. Read `docs/BLENDER.md` first. Real footage filmed by the user is also welcome, above
+all for fire and sauna. Replace one scene at a time, and only after the user has compared it on the TV.
 
 ## Making a scene
 
-See `tools/render/README.md` for commands. Work on one scene at a time: draw 2 or 3 stills, look at
+New scenes: `docs/BLENDER.md`. Current C renderers: `tools/render/README.md`. Work on one scene at a time: draw 2 or 3 stills, look at
 them, improve, and only then render the full loop. Show the stills to the user before moving on.

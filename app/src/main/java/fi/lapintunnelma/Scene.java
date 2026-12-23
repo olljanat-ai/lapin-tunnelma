@@ -26,7 +26,11 @@ final class Scene {
             new Scene("aurora", R.string.scene_aurora, R.raw.wind,
                     new int[]{R.raw.aurora_lake}, null),
             new Scene("fire", R.string.scene_fire, R.raw.fire_crackle,
-                    new int[]{R.raw.fire_classic},
-                    new int[]{R.string.fire_classic}),
+                    new int[]{R.raw.fire_far, R.raw.fire_classic},
+                    new int[]{R.string.fire_far, R.string.fire_close}),
+            new Scene("snowfall", R.string.scene_snowfall, R.raw.snow_hush,
+                    new int[]{R.raw.snowfall}, null),
+            new Scene("candles", R.string.scene_candles, R.raw.candle_room,
+                    new int[]{R.raw.candles}, null),
     };
 }

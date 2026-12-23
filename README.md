@@ -1,6 +1,6 @@
 # Lapin Tunnelma
 
-Lapin tunnelmaa televisioon: revontulet ja takkatuli koko ruudulla. Ilmainen Google TV- ja
+Lapin tunnelmaa televisioon: revontulet, nuotio, lumisade ja kynttilät koko ruudulla. Ilmainen Google TV- ja
 Android TV -sovellus ilman mainoksia, kirjautumista tai verkkoyhteyttä.
 
 ![Revontulet](store/screenshot-1-revontulet.png)
@@ -10,7 +10,7 @@ Android TV -sovellus ilman mainoksia, kirjautumista tai verkkoyhteyttä.
 | Painike | Toiminto |
 |---|---|
 | Vasen, oikea | Vaihda maisemaa |
-| Ylös, alas | Vaihda väriä (takkatuli) |
+| Ylös, alas | Nuotio tai lähikuva (tuli) |
 | OK | Asetukset: äänenvoimakkuus, himmennys, uniajastin, kello |
 | Toisto/tauko | Mykistä |
 | Takaisin | Sulje asetukset tai sovellus |
