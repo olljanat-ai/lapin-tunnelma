@@ -11,6 +11,13 @@ android {
         versionCode 2
         versionName '0.2'
     }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        // Phone testing: touch control here, the phone launcher icon in src/debug/AndroidManifest.xml.
+        debug { buildConfigField 'boolean', 'PHONE_SUPPORT', 'true' }
+        // The Google Play build is for TVs only.
+        release { buildConfigField 'boolean', 'PHONE_SUPPORT', 'false' }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

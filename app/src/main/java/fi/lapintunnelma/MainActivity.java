@@ -3,16 +3,20 @@ package fi.lapintunnelma;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.content.res.AssetFileDescriptor;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
@@ -65,6 +69,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private boolean menuOpen;
     private boolean started;
     private boolean hasFocus;
+    /** Null unless the build has PHONE_SUPPORT. */
+    private GestureDetector touch;
 
     private final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
         hasFocus = change == AudioManager.AUDIOFOCUS_GAIN;
@@ -81,6 +87,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         buildViews();
         applyDim();
         applyClock();
+        if (BuildConfig.PHONE_SUPPORT) enablePhoneSupport();
         showHint();
     }
 
@@ -276,6 +283,55 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
                 return super.onKeyDown(key, event);
         }
     }
+
+    // ---- Touch control, only in builds with PHONE_SUPPORT ----
+
+    @SuppressWarnings("deprecation")
+    private void enablePhoneSupport() {
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        touch = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onSingleTapUp(MotionEvent event) {
+                tap((int) event.getX(), (int) event.getY());
+                return true;
+            }
+
+            @Override
+            public boolean onFling(MotionEvent from, MotionEvent to, float vx, float vy) {
+                if (menuOpen) return false;
+                if (Math.abs(vx) > Math.abs(vy)) changeScene(vx < 0 ? 1 : -1);
+                else changeVariant(vy < 0 ? 1 : -1);
+                return true;
+            }
+        });
+        touch.setIsLongpressEnabled(false);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return touch != null ? touch.onTouchEvent(event) : super.onTouchEvent(event);
+    }
+
+    /** Opens the menu, or closes it when tapped outside. The two halves of a row are left and right. */
+    private void tap(int x, int y) {
+        if (!menuOpen || x < menu.getLeft()) {
+            setMenuOpen(!menuOpen);
+            return;
+        }
+        Rect area = new Rect();
+        for (int i = 0; i < ROWS; i++) {
+            if (rows[i].getGlobalVisibleRect(area) && area.contains(x, y)) {
+                selectedRow = i;
+                changeSetting(x < area.centerX() ? -1 : 1);
+            }
+        }
+    }
+
+    // ---- Actions ----
 
     private void changeScene(int step) {
         int count = Scene.ALL.length;
