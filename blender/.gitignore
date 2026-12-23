@@ -1,0 +1,7 @@
+# Rendered frames, simulation caches, downloaded assets and .blend files stay out of git
+out/
+cache/
+/assets/
+*.blend
+*.blend1
+__pycache__/
