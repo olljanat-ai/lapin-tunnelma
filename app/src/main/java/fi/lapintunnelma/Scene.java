@@ -1,0 +1,32 @@
+package fi.lapintunnelma;
+
+/**
+ * One mood scene. To add a scene, put its files in res/raw, its name in strings.xml
+ * and one line in ALL. All videos of a scene must be the same length, because changing
+ * the variant carries on from the same moment.
+ */
+final class Scene {
+    /** Saved settings use this, so never change the id of a published scene. */
+    final String id;
+    final int name;
+    final int sound;
+    final int[] videos;
+    /** Names of the variants, or null when the scene has only one. */
+    final int[] variants;
+
+    private Scene(String id, int name, int sound, int[] videos, int[] variants) {
+        this.id = id;
+        this.name = name;
+        this.sound = sound;
+        this.videos = videos;
+        this.variants = variants;
+    }
+
+    static final Scene[] ALL = {
+            new Scene("aurora", R.string.scene_aurora, R.raw.wind,
+                    new int[]{R.raw.aurora_lake}, null),
+            new Scene("fire", R.string.scene_fire, R.raw.fire_crackle,
+                    new int[]{R.raw.fire_classic},
+                    new int[]{R.string.fire_classic}),
+    };
+}

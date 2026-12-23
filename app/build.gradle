@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'fi.lapintunnelma'
+    compileSdk 36
+    defaultConfig {
+        // Permanent after the first Google Play upload.
+        applicationId 'fi.lapintunnelma.tv'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '0.1'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

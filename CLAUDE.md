@@ -1,0 +1,49 @@
+# Lapin Tunnelma
+
+Free, offline Google TV / Android TV app with Lapland mood scenes. Finnish is the default language.
+No ads, no tracking, no permissions, no network. MIT license.
+
+## Current state
+
+- Written without the Android SDK: the code was type-checked against hand-written stubs only.
+  **It has never been compiled with Gradle or run on a device.** Your first job is to make it build.
+- Scenes ready: Revontulet (aurora_lake) and Takkatuli (four color variants).
+- Scenes still to make are specified in `docs/SCENES.md`.
+
+## First session
+
+1. Run `sh ./gradlew assembleDebug` (JDK 17+, Android SDK platform 36). Fix what fails.
+   The Android Gradle Plugin (8.13.0) and Gradle (8.13) must be a compatible pair.
+2. Install on a TV or a Google TV emulator: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+3. Check by hand: every scene and variant plays; the video loop has no black frame or long hitch;
+   sound loops without a click and changes with the scene; each menu row works; Back closes the menu,
+   then exits; Home and return resumes; the sleep timer fades out and exits; the clock changes corner.
+4. Report what you tested and what you could not.
+
+## Code
+
+- `Scene.java`: the list of scenes. Adding one is two or more files in `res/raw`, a string and one line.
+- `MainActivity.java`: video (MediaPlayer on a SurfaceView), remote keys, settings menu.
+- `SoundLoop.java`: gapless WAV loop on AudioTrack. Video files carry no sound of their own.
+
+Remote: left/right scene, up/down variant, OK menu, play/pause mute, Back close or exit.
+
+## Rules
+
+- Framework classes only. Do not add AndroidX, Compose, ExoPlayer or analytics without asking.
+  If MediaPlayer's loop visibly hitches on a real TV, propose Media3 ExoPlayer and ask first.
+- Never add ads, tracking or the INTERNET permission.
+- All user-visible text goes in `res/values/strings.xml` (Finnish). English comes later as
+  `res/values-en/strings.xml`; add no hard-coded text that would block that.
+- Keep text at least 48 dp from the sides and 27 dp from the top and bottom (TV overscan).
+- `applicationId` is `fi.lapintunnelma.tv`. Do not change it, and never change a published scene id.
+- Media: only what this repo generates, or material whose license allows it. Record every outside
+  source and its license in `docs/CREDITS.md`. No copyrighted music or film material.
+- Never commit signing keys or passwords.
+- The Play bundle's simple upload limit is 200 MB. Media is about 100 MB now, so check the total
+  before adding a video. Files over 100 MB cannot be pushed to GitHub.
+
+## Making a scene
+
+See `tools/render/README.md` for commands. Work on one scene at a time: draw 2 or 3 stills, look at
+them, improve, and only then render the full loop. Show the stills to the user before moving on.

@@ -1,0 +1,21 @@
+# Build output
+.gradle/
+build/
+*.apk
+*.aab
+
+# Your computer's own settings
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signing keys: never upload these
+*.jks
+*.keystore
+keystore.properties
+
+# Renderer output
+tools/render/out/
+*.ppm
+scene.bin
