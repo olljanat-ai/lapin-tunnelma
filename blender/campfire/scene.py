@@ -32,6 +32,7 @@ PRESETS = {  # engine, width, height, samples
     "draft": ("CYCLES", 640, 360, 12),  # Eevee crashes Blender 5.3.1 when it starts to render this scene
     "mobile": ("CYCLES", 1280, 720, 64),
     "tv": ("CYCLES", 1920, 1080, 128),
+    "tv4k": ("CYCLES", 3840, 2160, 128),
 }
 
 p = argparse.ArgumentParser()
@@ -1115,6 +1116,9 @@ scene.render.fps = 30
 scene.view_settings.view_transform = "Standard"  # AgX turns the edges of the flames pink
 scene.render.image_settings.file_format = "PNG"
 print(f"Scene built in {time.time() - started:.1f} s")
+for image in bpy.data.images:
+    if image.source == "FILE" and image.users and not image.packed_file and not os.path.exists(bpy.path.abspath(image.filepath)):
+        print(f"MISSING IMAGE: {image.name}")  # it would be pink
 
 if args.review:
     os.makedirs(review, exist_ok=True)

@@ -1,0 +1,123 @@
+# Renders the campfire in 4K on Google Cloud and always removes the machines. See docs/CLOUD_RENDER.md.
+name: Render campfire in the cloud
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Name of the render. The same name again continues it and skips finished frames
+        required: true
+        default: campfire-4k-01
+      frames:
+        description: First and last frame. Test with 1-5, the full loop is 1-900
+        required: true
+        default: 1-5
+      samples:
+        description: Samples for each pixel
+        required: true
+        default: '24'
+      fire:
+        description: Flame simulation, a folder in blender/campfire/cache
+        required: true
+        default: flames_30s
+      machine:
+        description: g4-standard-48 is RTX PRO 6000, g2-standard-16 is the slower L4
+        type: choice
+        options: [g4-standard-48, g2-standard-16]
+      spot:
+        description: Spot machines (cheaper, may be interrupted and started again)
+        type: boolean
+        default: true
+      vms:
+        description: Machines at the same time. Each needs GPU quota
+        type: choice
+        options: ['1', '2', '3', '4']
+      max_hours:
+        description: Google deletes every machine after this many hours (1-20)
+        required: true
+        default: '2'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: render-${{ inputs.name }}
+
+env:
+  PROJECT: ${{ vars.GCP_PROJECT }}
+  REGION: ${{ vars.GCP_REGION }}
+  BUCKET: ${{ vars.GCP_BUCKET }}
+  NAME: ${{ inputs.name }}
+  FRAMES: ${{ inputs.frames }}
+  SAMPLES: ${{ inputs.samples }}
+  FIRE: ${{ inputs.fire }}
+  MACHINE: ${{ inputs.machine }}
+  SPOT: ${{ inputs.spot }}
+  VMS: ${{ inputs.vms }}
+  MAX_HOURS: ${{ inputs.max_hours }}
+  RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      run: ${{ steps.prepare.outputs.run }}
+      deadline: ${{ steps.prepare.outputs.deadline }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: github-render@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - id: prepare
+        run: bash tools/cloud/render.sh prepare
+
+  # A GitHub job can last 6 hours at most, so several short ones take turns at watching the machines.
+  # When the render is ready, the remaining ones end at once.
+  render:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      max-parallel: 1
+      matrix:
+        turn: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    env:
+      RUN: ${{ needs.prepare.outputs.run }}
+      DEADLINE: ${{ needs.prepare.outputs.deadline }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: github-render@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: bash tools/cloud/render.sh watch
+
+  finish:
+    needs: [prepare, render]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RUN: ${{ needs.prepare.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: github-render@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Remove the machines
+        run: bash tools/cloud/render.sh remove
+      - name: Get the result
+        if: always()
+        run: bash tools/cloud/render.sh result
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ inputs.name }}
+          path: result/
+          retention-days: 14
