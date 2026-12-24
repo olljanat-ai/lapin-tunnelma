@@ -2,7 +2,8 @@
 
 Realistic landscape in `blender/aurora_lake`, meant to replace the `aurora_lake` video.
 
-**Current stage: 3, waiting at STOP 4 for the user's view of `review/final_01.mp4`.** Accepted by the user so far: the movement of `review/preview_02.mp4` (STOP 3),
+**Finished: the user accepted `review/final_01.mp4` for the app (STOP 4, 2026-12-24).** It is in `res/raw` as
+`aurora_lake.mp4`, with the old sound. Publishing it follows `docs/MEDIA.md`. Accepted by the user so far: the movement of `review/preview_02.mp4` (STOP 3),
 the assets (STOP 1), snow variants M and L with the material of `Snow.blend`, two larger windows on the cabin's
 doorless end, turned to the lake, and the look of `review/still_07.png` (STOP 2).
 

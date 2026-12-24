@@ -1,7 +1,7 @@
 # Moving to Blender
 
-Decision (December 2026): new and replacement scenes are made in Blender with Cycles. The C renderers in
-`tools/render` stay for reference until their scenes are replaced. Nothing here has been tried yet.
+Decision (December 2026): new and replacement scenes are made in Blender with Cycles. An old
+C renderer in `tools/render` is removed when the Blender version of its scene is in the app. Only snowfall is left.
 
 ## Machine
 
@@ -42,11 +42,4 @@ Decision (December 2026): new and replacement scenes are made in Blender with Cy
 | .blend files, textures, simulation caches worth keeping | Object storage, such as Cloudflare R2 |
 | Rendered frames | Only on the machine; delete after the video is approved |
 
-The app needs its media in `app/src/main/res/raw` when it is built. To move it out of git:
-
-1. Create release `media-v1` with every file from `res/raw`, and commit a `media.sha256` list.
-2. Add `tools/fetch-media.sh`, which downloads the release with `gh` and checks the list.
-3. Run it before Gradle, also in `.github/workflows/build.yml` (set `GH_TOKEN`).
-4. Add `app/src/main/res/raw/` to `.gitignore` and remove the files from git.
-
-Do this before the first push if possible: files once committed stay in the history.
+The app needs its media in `app/src/main/res/raw` when it is built. How to add, replace and publish it: `docs/MEDIA.md`.

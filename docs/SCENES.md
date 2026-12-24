@@ -5,7 +5,7 @@ Every scene: 1920x1080, 30 fps, exactly 30 seconds, a seamless loop, H.264, no a
 
 | # | Finnish name | id | Status |
 |---|---|---|---|
-| 1 | Revontulet | `aurora` | Ready |
+| 1 | Revontulet | `aurora` | Ready: Blender version (`blender/aurora_lake`) |
 | 2 | Tuli | `fire` | Ready: Nuotio lumessa (`fire_far`) |
 | 3 | Lumisade | `snowfall` | Prototype |
 | 4 | Sade mökin ikkunassa | `rain` | To do |
@@ -14,7 +14,7 @@ Every scene: 1920x1080, 30 fps, exactly 30 seconds, a seamless loop, H.264, no a
 
 ## 3. Lumisade
 Blue dusk in a snowy spruce forest. Slow, large flakes in at least four depth layers, the near ones
-soft and out of focus. Trees can reuse `spruce()` from `aurora.c`. Each flake must fall a whole number
+soft and out of focus. Trees can reuse the `spruces` listed in `docs/ASSETS.md`. Each flake must fall a whole number
 of screen heights and sway a whole number of times per loop. Sound: almost silent, very soft wind.
 
 Prototype: `snowfall.c`. To improve: the spruces all share one structure, the snow surface is plain, and

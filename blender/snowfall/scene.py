@@ -4,7 +4,7 @@
 ./tools/win/blender.ps1 blender/snowfall/scene.py --preset still       picture and depth map to cache/still/
 ./tools/win/blender.ps1 blender/snowfall/prepare.py --preset still     sky and haze, for the C program
 
-The sky is left transparent. The depth map is twice the size of the picture and has no smoothing (not in tv4k).
+The sky is left transparent. The depth map has no smoothing: one exact distance for each pixel.
 Units are metres. The camera stands at x = 0, y = 0 and looks along +y.
 """
 import math
@@ -18,7 +18,9 @@ from mathutils import Matrix, Vector
 
 here = os.path.dirname(os.path.abspath(__file__))
 shared = os.path.abspath(os.path.join(here, "..", "shared", "assets"))
-PRESETS = {"still": (1280, 720, 96, 2), "tv4k": (3840, 2160, 160, 1)}  # width, height, samples, size of the depth map
+# Width, height, samples, size of the depth map. 'still' is averaged down to 1280x720 by the C program, as the final
+# picture is to 1920x1080: needles rendered straight at 1280 look like black dots.
+PRESETS = {"still": (2560, 1440, 48, 1), "tv4k": (3840, 2160, 160, 1)}
 EYE = 1.75
 FOCAL, HORIZON = .62, .64  # focal length as part of the width, row of the horizon as part of the height
 rng = np.random.default_rng(20261225)
@@ -28,8 +30,10 @@ NEAR = [("N1", -10.3, 13.6, .62, 1.05, .6), ("N2", 11.6, 14.6, .66, 1.05, 2.1), 
         ("N1", 11.0, 22.5, .47, 1.05, 3.3), ("T5", -15.0, 25.0, .60, 1.1, 1.0), ("T1", 16.8, 24.0, .62, 1.1, 5.1),
         ("T4", -11.4, 31.0, .52, 1.1, 2.6), ("T2", 12.4, 32.5, .56, 1.1, .3),
         ("Y1", -6.3, 17.6, .42, 1.1, .9), ("Y2", 7.0, 18.4, .40, 1.15, 2.2), ("Y2", -7.6, 26.0, .55, 1.1, 3.9),
-        ("Y1", 8.2, 28.5, .50, 1.1, 5.0)]
-MOUNDS = [(-2.9, 10.6, .30, .9), (3.9, 13.4, .38, 1.1), (4.9, 12.7, .20, .6), (-3.6, 20.0, .45, 1.3), (2.2, 27.0, .5, 1.6)]
+        ("Y1", 8.2, 28.5, .50, 1.1, 5.0),
+        ("Y2", -3.7, 9.4, .17, 1.3, 5.2), ("Y1", 5.3, 11.2, .16, 1.3, 1.4), ("Y2", 4.7, 11.9, .11, 1.4, 3.0)]
+MOUNDS = [(-2.6, 11.8, .42, .9), (3.4, 14.4, .50, 1.1), (4.4, 13.6, .28, .6), (-3.6, 20.0, .6, 1.3), (2.2, 27.0, .7, 1.6),
+          (-1.0, 7.2, .16, .5)]
 
 
 def hashed(i, j, seed):
@@ -60,7 +64,8 @@ def step(a, b, x):
 
 def ground(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float)
-    z = 1.5 * (noise(x / 13, y / 9, 3, 2) - .5) + .42 * (noise(x / 3.6 + y / 14, y / 2.3, 5, 2) - .5)
+    z = 1.7 * (noise(x / 13, y / 9, 3, 2) - .5) + .75 * (noise(x / 4.2 + y / 14, y / 2.6, 5, 2) - .5)
+    z = z + .13 * (noise(x / 1.1 + y / 5, y / .8, 7, 2) - .5)
     z = z + .9 * step(5, 22, np.abs(x - .8)) + .016 * np.maximum(y - 30, 0)
     for mx, my, high, wide in MOUNDS:
         z = z + high * np.exp(-(((x - mx) / wide) ** 2 + ((y - my) / (wide * .8)) ** 2) ** 1.3)
@@ -239,6 +244,13 @@ def light():
     back = nodes.new("ShaderNodeBackground")
     link(colour, back.inputs[0])
     link(back.outputs[0], nodes.new("ShaderNodeOutputWorld").inputs[0])
+    # The brighter side of the sky, as one very wide light: it shapes the drifts and leaves no shadow edges.
+    side = bpy.data.lights.new("bright_sky", "SUN")
+    side.energy, side.angle, side.color = 1.5, math.radians(75), (.46, .60, 1.0)
+    a, e = math.radians(-62), math.radians(24)
+    add("bright_sky", side, Vector((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))
+                                   ).to_track_quat("Z", "Y").to_matrix().to_4x4())
+    back.inputs[1].default_value = .62
     world.mist_settings.start, world.mist_settings.depth, world.mist_settings.falloff = 0, 400, "LINEAR"
     bpy.context.scene.world = world
 

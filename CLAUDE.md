@@ -41,8 +41,8 @@ Remote: left/right scene, up/down variant, OK menu, play/pause mute, Back close 
 - Media: only what this repo generates, or material whose license allows it. Record every outside
   source and its license in `docs/CREDITS.md`. No copyrighted music or film material.
 - Never commit signing keys or passwords.
-- The Play bundle's simple upload limit is 200 MB. Media is about 95 MB now, so check the total
-  before adding a video. Files over 100 MB cannot be pushed to GitHub.
+- The Play bundle's simple upload limit is 200 MB. Media is about 46 MB now, so check the total
+  before adding a video. Videos and sounds are kept in GitHub Releases, not in git: follow `docs/MEDIA.md`.
 
 ## Next big step: Blender
 
@@ -52,5 +52,6 @@ all for fire and sauna. Replace one scene at a time, and only after the user has
 
 ## Making a scene
 
-New scenes: `docs/BLENDER.md`. Current C renderers: `tools/render/README.md`. Work on one scene at a time: draw 2 or 3 stills, look at
+Videos: `docs/BLENDER.md`. Sounds and encoding settings: `tools/render/README.md`. Putting a finished video in the
+app: `docs/MEDIA.md`. Work on one scene at a time: draw 2 or 3 stills, look at
 them, improve, and only then render the full loop. Show the stills to the user before moving on.
