@@ -1,29 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Finnish is the default language. Add English later as res/values-en/strings.xml. -->
+<!-- English is the default language. Android picks values-fi when the device language is Finnish. -->
 <resources>
-    <string name="app_name">Lapin Tunnelma</string>
+    <string name="app_name" translatable="false">Lapin Tunnelma</string>
 
-    <string name="scene_fire">Tuli</string>
-    <string name="scene_aurora">Revontulet</string>
-    <string name="scene_snowfall">Lumisade</string>
+    <string name="scene_fire">Fire</string>
+    <string name="scene_aurora">Northern lights</string>
+    <string name="scene_snowfall">Snowfall</string>
 
-    <string name="fire_far">Nuotio lumessa</string>
-    <string name="fire_close">Lähikuva</string>
+    <string name="fire_far">Campfire in the snow</string>
+    <string name="fire_close">Close-up</string>
 
-    <string name="hint_scenes">Vasen ja oikea: vaihda maisemaa</string>
-    <string name="hint_variants">Ylös ja alas: lähikuva tai nuotio</string>
-    <string name="hint_menu">OK: asetukset</string>
+    <string name="hint_scenes">Left and right: change scene</string>
+    <string name="hint_variants">Up and down: close-up or campfire</string>
+    <string name="hint_menu">OK: settings</string>
 
-    <string name="menu_title">Asetukset</string>
-    <string name="menu_dim">Himmennys</string>
-    <string name="menu_timer">Uniajastin</string>
-    <string name="menu_clock">Kello</string>
-    <string name="menu_help">Vasen ja oikea: muuta · Takaisin: sulje</string>
-    <string name="menu_music">Oma musiikki: käynnistä se ensin musiikkisovelluksessa ja avaa sitten Lapin Tunnelma.</string>
-    <string name="off">Pois</string>
-    <string name="on">Päällä</string>
-    <string name="percent">%1$d %%</string>
+    <string name="menu_title">Settings</string>
+    <string name="menu_dim">Dimming</string>
+    <string name="menu_timer">Sleep timer</string>
+    <string name="menu_clock">Clock</string>
+    <string name="menu_help">Left and right: change · Back: close</string>
+    <string name="menu_music">Your own music: start it in a music app first, then open Lapin Tunnelma.</string>
+    <string name="off">Off</string>
+    <string name="on">On</string>
+    <string name="percent">%1$d%%</string>
     <string name="minutes">%1$d min</string>
     <string name="hours">%1$d h</string>
-    <string name="video_error">Videota ei voitu toistaa</string>
+    <!-- Clock patterns for devices set to 24-hour and 12-hour time. -->
+    <string name="clock_24">H:mm</string>
+    <string name="clock_12">h:mm</string>
+    <string name="video_error">The video could not be played</string>
 </resources>

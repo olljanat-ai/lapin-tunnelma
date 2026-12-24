@@ -107,8 +107,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
         root.addView(dimmer, fill());
 
         clock = new TextClock(this);
-        clock.setFormat24Hour("H.mm");
-        clock.setFormat12Hour("H.mm");
+        clock.setFormat24Hour(getString(R.string.clock_24));
+        clock.setFormat12Hour(getString(R.string.clock_12));
         clock.setTextColor(0xB0FFFFFF);
         clock.setTextSize(40);
         clock.setShadowLayer(dp(4), 0, 0, Color.BLACK);

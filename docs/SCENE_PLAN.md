@@ -84,7 +84,7 @@ needed. Tell me the file size and the total of `res/raw`: the app must stay unde
 **STOP 4.** Show me the video.
 
 **Stage 4: the app, only after I accept.** Add the files to `res/raw`, one line to `Scene.java` and the
-name to `strings.xml`. Build, and let me test on the TV. Update `docs/SCENES.md`, `docs/CREDITS.md` and
+name to both `strings.xml` files (English and Finnish). Build, and let me test on the TV. Update `docs/SCENES.md`, `docs/CREDITS.md` and
 `docs/ASSETS.md`. Do not commit, push or publish before I ask.
 
 Keep `docs/<SCENE>_LOG.md` up to date: stage, what I accepted, settings that worked, what was rejected,
