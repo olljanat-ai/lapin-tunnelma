@@ -4,15 +4,12 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
-import android.content.res.AssetFileDescriptor;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.media.AudioManager;
-import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -27,10 +24,7 @@ import android.widget.LinearLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
 
-import java.io.IOException;
-
-public class MainActivity extends Activity implements SurfaceHolder.Callback {
-    private static final String TAG = "LapinTunnelma";
+public class MainActivity extends Activity implements SurfaceHolder.Callback, VideoLoop.Listener {
     private static final int[] VOLUMES = {0, 20, 40, 60, 80, 100};
     private static final int[] DIMS = {0, 20, 40, 60, 80};
     private static final int[] TIMERS = {0, 15, 30, 60, 90, 120};
@@ -48,7 +42,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private SharedPreferences prefs;
     private AudioManager audio;
     private SurfaceHolder surface;
-    private MediaPlayer player;
+    private VideoLoop player;
     private SoundLoop sound;
 
     private View dimmer;
@@ -353,15 +347,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         }
         variant = (variant + step + now.videos.length) % now.videos.length;
         prefs.edit().putInt("variant_" + now.id, variant).apply();
-        int position = 0;
-        if (player != null) {
-            try {
-                position = player.getCurrentPosition();
-            } catch (IllegalStateException ignored) {
-                // The previous video had not finished loading; start from the beginning.
-            }
-        }
-        playVideo(position);
+        playVideo(player == null ? 0 : player.getPosition());
         show(getString(now.variants[variant]), 2500);
     }
 
@@ -498,45 +484,23 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private void playVideo(int position) {
         releasePlayer();
         if (surface == null) return;
-        MediaPlayer next = new MediaPlayer();
-        player = next;
-        try (AssetFileDescriptor file =
-                     getResources().openRawResourceFd(Scene.ALL[scene].videos[variant])) {
-            next.setDataSource(file.getFileDescriptor(), file.getStartOffset(), file.getLength());
-            next.setDisplay(surface);
-            next.setLooping(true);
-            next.setOnErrorListener((mp, what, extra) -> {
-                Log.e(TAG, "Video error " + what + "/" + extra);
-                show(getString(R.string.video_error), 6000);
-                return true;
-            });
-            next.setOnInfoListener((mp, what, extra) -> {
-                if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) liftCurtain(mp);
-                return false;
-            });
-            next.setOnPreparedListener(mp -> {
-                if (mp != player) return;
-                mp.setVideoScalingMode(MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
-                if (position > 0) mp.seekTo(position);
-                mp.start();
-                // Some devices never report the first frame, so do not wait for it forever.
-                handler.postDelayed(() -> liftCurtain(mp), 1500);
-            });
-            next.prepareAsync();
-        } catch (IOException e) {
-            Log.e(TAG, "Cannot open video", e);
-            releasePlayer();
-            show(getString(R.string.video_error), 6000);
-        }
+        player = new VideoLoop(this, Scene.ALL[scene].videos[variant], surface.getSurface(), position,
+                handler, this);
     }
 
-    private void liftCurtain(MediaPlayer from) {
-        if (from == player) curtain.animate().alpha(0f).setDuration(900);
+    @Override
+    public void onVideoStarted(VideoLoop video) {
+        if (video == player) curtain.animate().alpha(0f).setDuration(900);
+    }
+
+    @Override
+    public void onVideoError(VideoLoop video) {
+        if (video == player) show(getString(R.string.video_error), 6000);
     }
 
     private void releasePlayer() {
         if (player != null) {
-            player.release();
+            player.stop();
             player = null;
         }
     }

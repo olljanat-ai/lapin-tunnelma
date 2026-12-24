@@ -24,7 +24,8 @@ No ads, no tracking, no permissions, no network. MIT license.
 ## Code
 
 - `Scene.java`: the list of scenes. Adding one is two or more files in `res/raw`, a string and one line.
-- `MainActivity.java`: video (MediaPlayer on a SurfaceView), remote keys, settings menu.
+- `MainActivity.java`: screen, remote keys, settings menu.
+- `VideoLoop.java`: gapless video loop on MediaCodec. MediaPlayer's own looping showed a clear jump.
 - `SoundLoop.java`: gapless WAV loop on AudioTrack. Video files carry no sound of their own.
 
 Remote: left/right scene, up/down variant, OK menu, play/pause mute, Back close or exit.
@@ -32,7 +33,7 @@ Remote: left/right scene, up/down variant, OK menu, play/pause mute, Back close 
 ## Rules
 
 - Framework classes only. Do not add AndroidX, Compose, ExoPlayer or analytics without asking.
-  If MediaPlayer's loop visibly hitches on a real TV, propose Media3 ExoPlayer and ask first.
+  If `VideoLoop` visibly hitches on a real TV, propose Media3 ExoPlayer and ask first.
 - Never add ads, tracking or the INTERNET permission.
 - All user-visible text goes in `res/values/strings.xml` (Finnish). English comes later as
   `res/values-en/strings.xml`; add no hard-coded text that would block that.
