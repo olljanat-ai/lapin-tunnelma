@@ -18,7 +18,7 @@
 
       "PowerShell(./tools/win/media.ps1 check)",
       "PowerShell(./tools/win/media.ps1 fetch)",
-      "PowerShell(./tools/win/media.ps1 publish media-v1)",
+      "PowerShell(./tools/win/media.ps1 publish media-*)",
 
       "PowerShell(gcc *)",
       "PowerShell(./tools/render/out/snowfall_real.exe *)",
