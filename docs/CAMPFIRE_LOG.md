@@ -2,7 +2,7 @@
 
 Realistic campfire in `blender/campfire`, meant to replace the `fire_far` video.
 
-**Current stage: 2, short video.** Accepted by the user so far: the asset plan (STOP 1) and the look of
+**Current stage: 2, waiting at STOP 3 for the user's view of `review/preview_01.mp4`.** Accepted by the user so far: the asset plan (STOP 1) and the look of
 `still_14.png`, `still_15.png` and `still_16.png` (STOP 2). The user does not need close-up pictures any more.
 Snow 005 could not be downloaded; the user chose `snow_02` and `Snow010A` instead.
 The preview is one full loop: 201 frames, 6.7 s.
@@ -20,8 +20,13 @@ Blender 5.3.1, RTX 4050 Laptop with 6 GB, OptiX works through `tools/win/blender
   average and 0.0070 at most; noise in the dark corners far below one brightness level.
 - The files hold only 3.35 s of fire, so the flames look almost the same again after 100 frames, although the loop
   closes exactly only after 201. The new simulation in stage 3 must fix this.
-- `out/preview_01`: the `mobile` render. If it stops, run it again with `--preset mobile --frames 1-201 --out
-  blender/campfire/out/preview_01`; finished frames are skipped. Then check it and encode `review/preview_01.mp4`.
+- `out/preview_01`: the `mobile` render, complete. Last to first 0.0024; ordinary steps 0.0021 on average and
+  0.0041 at most; noise in the dark corners 0.0005 at most.
+- `review/preview_01.mp4` was encoded with Blender (`blender/tools/encode.py`), before ffmpeg was installed.
+  `review/preview_03.mp4` has the same frames encoded with ffmpeg and the settings of the app's other videos.
+  Both are 1280x720, 201 frames, 30 fps, 1.4 MB.
+- This ffmpeg labels PNG input as sRGB even with `-color_trc bt709` (`preview_02.mp4`). In stage 4, add
+  `,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709` to the end of `-vf`.
 
 ## Stage 1: stills (2026-12-24)
 
