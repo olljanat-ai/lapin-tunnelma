@@ -1,4 +1,0 @@
-*.sh text eol=lf
-gradlew text eol=lf
-media.sha256 text eol=lf
-media.version text eol=lf
