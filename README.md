@@ -26,15 +26,20 @@ Metsäjänis käy aukiolla silloin tällöin.
 | Painike | Toiminto |
 |---|---|
 | Vasen, oikea | Vaihda maisemaa |
-| OK | Asetukset: äänenvoimakkuus, himmennys, uniajastin, kello |
-| Toisto/tauko | Mykistä |
+| OK | Asetukset: himmennys, uniajastin (15 min – 12 h), kello |
+| Toisto/tauko | Ohjaa musiikkisovellusta |
 | Takaisin | Sulje asetukset tai sovellus |
+
+## Oma musiikki
+
+Maisemat ovat äänettömiä. Käynnistä musiikki ensin musiikkisovelluksessa ja avaa sitten Lapin Tunnelma:
+musiikki jatkuu taustalla, jos musiikkisovellus tukee taustatoistoa. Uniajastin pysäyttää myös musiikin.
 
 ## Building (English)
 
 GitHub builds a test APK on every push: Actions > Build APK > Artifacts.
 
-To build it yourself you need JDK 17+, Android SDK 36 and the GitHub CLI. The videos and sounds are not in git, so
+To build it yourself you need JDK 17+, Android SDK 36 and the GitHub CLI. The videos are not in git, so
 download them first (`docs/MEDIA.md`):
 
     sh tools/fetch-media.sh

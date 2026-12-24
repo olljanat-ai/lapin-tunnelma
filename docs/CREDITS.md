@@ -1,6 +1,6 @@
 # Credits
 
-All videos, sounds and images were made for this project with the programs in `tools/render` and `blender`. The
+All videos and images were made for this project with the programs in `tools/render` and `blender`. The
 programs are covered by the MIT license. The Blender videos show the 3D models and textures listed below, which keep
 their own licenses. No outside footage or music is used. The store and banner lettering is set in
 Poppins (SIL Open Font License 1.1).

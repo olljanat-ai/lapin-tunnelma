@@ -76,20 +76,14 @@ spaced frames, and at some frames in a row, for flicker and jumps. Encode to
 **STOP 3.** Give me the path and tell me what to look at. I watch it on repeat on a TV. Fix what I report
 and stop here again. Repeat until I accept it.
 
-**Stage 3: sound.** A separate 30-second WAV loop: 48 kHz, stereo, 16-bit, plain 44-byte header, made by a
-script `tools/render/sound_<name>.py` like the existing ones. An earlier sound had an unpleasant hum:
-keep the share of energy below 100 Hz very small, and use no steady tones. Make it seamless. You cannot
-hear it, so measure what you can, and tell me what to listen for. If a natural sound cannot be made this
-way, ask me to record it or to find a CC0 recording.
-
-**Stage 4: full video.** Estimate the time first, and ask if it is over 3 hours. Render the final still
+**Stage 3: full video.** Estimate the time first, and ask if it is over 3 hours. Render the final still
 pictures at 3840x2160 to `cache/final/`, tell me their size and remind me to back them up. Combine 900
 frames at 1920x1080. Check for missing, black or damaged frames, and check the loop point. Encode with
 the settings of the existing videos, compare with the original frames, and raise the bit rate only if
 needed. Tell me the file size and the total of `res/raw`: the app must stay under 190 MB.
-**STOP 4.** Show me the video and let me hear the sound with it.
+**STOP 4.** Show me the video.
 
-**Stage 5: the app, only after I accept.** Add the files to `res/raw`, one line to `Scene.java` and the
+**Stage 4: the app, only after I accept.** Add the files to `res/raw`, one line to `Scene.java` and the
 name to `strings.xml`. Build, and let me test on the TV. Update `docs/SCENES.md`, `docs/CREDITS.md` and
 `docs/ASSETS.md`. Do not commit, push or publish before I ask.
 

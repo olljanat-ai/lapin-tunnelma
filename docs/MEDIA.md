@@ -1,4 +1,4 @@
-# Videos and sounds
+# Videos
 
 The videos are **inside the app**, but **not in git**. They are stored in GitHub Releases named
 `media-v1`, `media-v2` and so on. Two small text files in git say which ones belong to this version of
@@ -7,6 +7,9 @@ the app: `media.version` (the release) and `media.sha256` (a checksum of every f
 GitHub Actions runs `tools/fetch-media.sh` before the build. It downloads the files to
 `app/src/main/res/raw`, checks them and stops if something is wrong or the total is over 190 MB
 (Google Play's limit for the app is 200 MB).
+
+The app has no sounds. Releases up to `media-v4` also hold old `.wav` files, which are not downloaded. If a computer
+still has them in `res/raw`, delete them there.
 
 ## Move the current media out of git, once
 
@@ -30,7 +33,7 @@ On a new computer: `./tools/win/media.ps1 fetch`.
 ## Rules
 
 - `publish` puts files on the internet. Ask the owner before running it, every time.
-- Upload only finished videos and sounds. Never upload downloaded or bought 3D models, textures,
+- Upload only finished videos. Never upload downloaded or bought 3D models, textures,
   `.blend` files or original photos.
 - Never delete or change an old `media-vN` release: old versions of the app are built from them.
 - Total close to 190 MB: first try a lower bit rate. If that is not enough, propose Google Play's asset

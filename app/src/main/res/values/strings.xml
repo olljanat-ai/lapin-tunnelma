@@ -15,14 +15,15 @@
     <string name="hint_menu">OK: asetukset</string>
 
     <string name="menu_title">Asetukset</string>
-    <string name="menu_volume">Äänenvoimakkuus</string>
     <string name="menu_dim">Himmennys</string>
     <string name="menu_timer">Uniajastin</string>
     <string name="menu_clock">Kello</string>
     <string name="menu_help">Vasen ja oikea: muuta · Takaisin: sulje</string>
+    <string name="menu_music">Oma musiikki: käynnistä se ensin musiikkisovelluksessa ja avaa sitten Lapin Tunnelma.</string>
     <string name="off">Pois</string>
     <string name="on">Päällä</string>
     <string name="percent">%1$d %%</string>
     <string name="minutes">%1$d min</string>
+    <string name="hours">%1$d h</string>
     <string name="video_error">Videota ei voitu toistaa</string>
 </resources>

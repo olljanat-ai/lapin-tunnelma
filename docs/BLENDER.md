@@ -40,7 +40,7 @@ The campfire can also be rendered in 4K on a rented Google Cloud GPU: `docs/CLOU
 | What | Where |
 |---|---|
 | Code, Blender Python scripts, docs | Git |
-| Finished app videos and sounds | GitHub Release `media-vN`, downloaded by a script |
+| Finished app videos | GitHub Release `media-vN`, downloaded by a script |
 | .blend files, textures, simulation caches worth keeping | Object storage, such as Cloudflare R2 |
 | Rendered frames | Only on the machine; delete after the video is approved |
 
