@@ -2,12 +2,24 @@
 
 Realistic landscape in `blender/aurora_lake`, meant to replace the `aurora_lake` video.
 
-**Current stage: 3, full video.** Accepted by the user so far: the movement of `review/preview_02.mp4` (STOP 3),
+**Current stage: 3, waiting at STOP 4 for the user's view of `review/final_01.mp4`.** Accepted by the user so far: the movement of `review/preview_02.mp4` (STOP 3),
 the assets (STOP 1), snow variants M and L with the material of `Snow.blend`, two larger windows on the cabin's
 doorless end, turned to the lake, and the look of `review/still_07.png` (STOP 2).
 
 The user decided that the video is made without `gcc`: `combine.py` (Python, inside Blender) replaces the planned
 `tools/render/aurora_lake.c`.
+
+## Stage 3: full video (2026-12-24)
+
+- `scene.py --preset tv4k`: view A 225 s, view B 130 s, 160 samples; fits in 6 GB. `cache/final/` is 390 MB and not in
+  git: back it up.
+- `combine.py --preset tv --video final_01 --seconds 30 --workers 6`: 900 frames at 1920x1080 from the 4K landscape
+  scaled down, 27 minutes, CPU only.
+- Black triangles on the shoreline left of the cabin (`compare_fhd`, `compare_4k`): `grid()` dropped squares with one
+  corner deep below the ice. Fixed; the good stills are `compare_fhd_2` and `compare_4k_2`.
+- `final_01`: no missing frames. Brightness 0.180 to 0.223. Last to first 0.00074; ordinary steps 0.00078 on average,
+  0.00090 at most. The app's encoding settings: 2.1 Mbit/s, about 8 MB, 49.6 dB against the original frames.
+- Weak: the aurora is fainter in roughly the second half, and the ice then reflects little.
 
 ## Stage 2: short video (2026-12-24)
 
