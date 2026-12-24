@@ -1,6 +1,7 @@
 name: Build APK
 on:
   push:
+    branches: ['**']   # not tags: publishing media creates one
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Get videos and sounds
+        run: sh tools/fetch-media.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
