@@ -16,7 +16,8 @@ import OpenImageIO as oiio
 here = os.path.dirname(os.path.abspath(__file__))
 HORIZON = .64
 CLEAR, HAZE = 14.0, 62.0  # metres without haze, and the distance in which the view fades to 37 %
-LIGHT = .31            # strength of the rendered light against the sky
+BLUE = np.array([.84, .97, 1.16], np.float32)  # colour of the light on the snow: blue shade, as in the photos
+LIGHT = .33           # strength of the rendered light against the sky
 
 
 def ss(a, b, x):
@@ -85,20 +86,31 @@ def main():
     preset, number = option("--preset", "still"), option("--number", None)
     folder = os.path.join(here, "cache", "final" if preset == "tv4k" else preset)
     parts = newest(folder, "picture_")
-    light, alpha, mist = layer(parts, "light"), layer(parts, "alpha")[..., None], layer(parts, "mist")[..., None]
+    light, alpha = layer(parts, "light") * BLUE, layer(parts, "alpha")[..., None]
     depth = np.minimum(layer(newest(folder, "depth_"), "depth"), 1e6).astype(np.float32)
     height, width = light.shape[:2]
     rows = sky(height)[:, None]
     behind = np.broadcast_to(rows, light.shape)
     # Haze takes the colour of the sky low on the horizon, a little bluer and darker near the ground.
     fog = sky(height)[int(height * (HORIZON - .13))] * np.array([.86, .98, 1.02], np.float32)
-    # In an edge pixel the open sky counts as mist 1: take it away, or trees get a pale outline.
-    metres = np.clip((mist - (1 - alpha)) / np.maximum(alpha, 1e-3), 0, 1) * 400
+    # Distance from the exact depth map. Blender's mist layer is random among needles and sprinkled them with dots.
+    # Edge pixels where the map already shows open sky take the distance of the nearest thing beside them.
+    metres = depth.copy()
+    for _ in range(4):
+        near = metres.copy()
+        for axis in (0, 1):
+            for way in (1, -1):
+                near = np.minimum(near, np.roll(metres, way, axis))
+        metres = np.where(depth > 9e5, near, depth)
+    # Middle value of 3 x 3 pixels: single far pixels in the gaps between twigs would show as pale dots.
+    around = [np.roll(metres, (a, b), (0, 1)) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+    metres = np.minimum(np.median(np.stack(around), 0), 400)[..., None].astype(np.float32)
     seen = np.exp(-np.maximum(metres - CLEAR, 0) / HAZE)
     picture = light * LIGHT * seen + fog * (1 - seen) * alpha + behind * (1 - alpha)
     picture = np.maximum(picture, 0).astype(np.float32)
-    # The brightest a flake may be in front of the open sky. In front of the forest the C program uses its own colour.
-    flakes = (sky(height) * .885).astype(np.float32)
+    # Light of the flakes in front of the open sky: pale and soft, a little lighter than the sky (the user's choice).
+    # In front of the forest the C program uses its own colour, FLAKE, which is also the lighter part of this mix.
+    flakes = (sky(height) * .6 + np.array([.150, .180, .285]) * .4).astype(np.float32)
     with open(os.path.join(folder, "scene.bin"), "wb") as f:
         np.array([width, height, depth.shape[1], depth.shape[0]], np.int32).tofile(f)
         for a in (picture, flakes, depth):

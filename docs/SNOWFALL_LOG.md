@@ -2,7 +2,7 @@
 
 Realistic forest in `blender/snowfall`, meant to replace the `snowfall` video.
 
-**Current stage: 1, waiting at STOP 2** with `review/still_08.png`. Accepted so far: the tree plan (STOP 1) and a combining
+**Current stage: 1, waiting at STOP 2** with `review/still_15.png`. Accepted so far: the tree plan (STOP 1) and a combining
 tool in C. The user installed gcc 16.2 (WinLibs, UCRT) for it.
 
 ## Stage 1: stills (2026-12-24)
@@ -10,6 +10,50 @@ tool in C. The user installed gcc 16.2 (WinLibs, UCRT) for it.
 Run `trees.py N1` and `trees.py N2` (once, about 6 s each), `scene.py --preset still` (about 1 minute),
 `prepare.py --preset still` (CPU), then `snowfall_real.exe` (0.2 s a frame at 1280x720). The build command is at the top of
 `tools/render/snowfall_real.c`. Amount 0 gives the picture without snowfall.
+
+### After STOP 2: more realism
+
+`still_08` was not accepted yet: the user asked for more realism and added 8 reference photos. Agreed: compare the ground
+first (user picks), then nearest trees, bluer snow with more contrast, a less tidy clearing. Flakes in the sky are now a
+little lighter than the sky (accepted idea; see `still_09_sky_flakes`).
+
+- The photos show: snow in thick pads on top of branches, needles below nearly black, dark branch tips sticking out, wide
+  calm ground with fine grain and a few dry stalks, blue shade. Our trees are covered too evenly.
+- `compare_09_ground.png`, from `scene.py --compare-ground` (80 s): A bumps only, B `snow_02` as real shape (7.5 cm; old,
+  crusted snow), C `snow_010a` (2.8 cm; even, like orange peel), D half of both with the material of `Snow.blend`.
+- The user chose ground D, and more dark needles on near and middle trees.
+
+`still_12.png` (compare with `compare_12.png`, `still_08` on the left) waits for the user's answer at STOP 2:
+
+- New trees N3-N5: snow lifted one radius, 47.5 % cover, loose pieces under 700 points removed, less droop. Needle colours
+  multiplied by (.36, .42, .46).
+- Ground D as real shape up to 22 m, wide drifts instead of ten mounds, dry stalks. Coarser ground is tucked under the
+  finer one, which removed the line at 12 m.
+- Light on the snow multiplied by (.84, .97, 1.16). Far flakes in front of the sky up to 60 % fainter.
+- Black and pale dots in the needles, in every still up to `still_11`: Blender's mist layer is random among see-through
+  needles, and the haze used it. The haze now uses the depth map. More see-through layers (32 to 160) did not help.
+  `parts.py` shows the layers, for finding such faults.
+
+Scores of `still_12`: trees 5, one model hidden 4, soft snow 4, ground 4, haze 4, light 5, flakes 4, hidden by trees 4, clean dark
+areas 4, mood 5. Weak: the ground has a slightly wind-blown pattern near the camera; the nearest left tree is quite dark
+against the others; some small far flakes in the sky can still remind of stars in a still picture.
+
+The user's answer to `still_12`: better, but the nearest trees still do not look realistic. Faults seen at full size: round
+cushions of snow, thin crowns with a bare trunk showing, flat black needles.
+
+`still_15.png` (compare with `compare_15.png`, `still_12` on the left) waits for the user's answer at STOP 2:
+
+- New trees N6 and N7 (`TWIGS` in `trees.py`): finer snow that follows the twigs and grows into pads only in places, 52 %
+  cover, loose pieces under 900 points removed, branches of more uneven length.
+- Each N6 and N7 near the camera is planted twice, turned by 2 radians, so the crown is dense. It costs no more memory.
+- Needles lighter (.55, .62, .66) with an uneven dusting of frost.
+- Haze uses the middle value of 3 x 3 depth points, against pale dots between twigs.
+- Rejected: `still_13_near`, 57 % cover and strong droop (a closed white column); `still_14`, 47.5 % cover (too dark, loose
+  round lumps).
+- The picture takes 54 s at 2560x1440, 48 samples.
+
+Scores: near trees 4, the others as in `still_12`. Weak: a few round lumps of snow and a few holes in the pads remain when
+zoomed in; the snow surface on the trees is smooth, without fine grain.
 
 What worked:
 

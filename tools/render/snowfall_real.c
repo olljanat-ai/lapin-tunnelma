@@ -114,7 +114,8 @@ static void flake(const Flake *q, int copy, float t, float dt, float *through) {
       } }
     if (sum < 1e-4f) continue;
     float al = (1 - expf(-sum / steps)) * .93f * haze; if (al < 5e-4f) continue;
-    float see = visible(x, y, q->z); if (see > 0) through[y * W + x] *= 1 - al * see;
+    float see = visible(x, y, q->z) * (1 - .6f * open[y * W + x] * cl((q->z - 14) / 22, 0, 1));  // tiny flakes in the sky must not look like stars
+    if (see > 0) through[y * W + x] *= 1 - al * see;
   }
 }
 
@@ -170,7 +171,7 @@ int main(int argc, char **v) {
       for (int i = 0; i < count; i++) for (int c = 0; c < all[i].copies; c++) flake(all + i, c, t, 1.f / frames, through);
       for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
         size_t i = (size_t)y * W + x; float p[3], al = 1 - through[i];
-        for (int c = 0; c < 3; c++) { float own = FLAKE[c] + (fminf(FLAKE[c], lit[y * 3 + c]) - FLAKE[c]) * open[i]; p[c] = picture[i * 3 + c] * (1 - al) + own * al; p[c] = powf(cl(1 - expf(-1.55f * p[c]), 0, 1), 1 / 2.2f); }
+        for (int c = 0; c < 3; c++) { float own = FLAKE[c] + (lit[y * 3 + c] - FLAKE[c]) * open[i]; p[c] = picture[i * 3 + c] * (1 - al) + own * al; p[c] = powf(cl(1 - expf(-1.55f * p[c]), 0, 1), 1 / 2.2f); }
         float b = .2126f * p[0] + .7152f * p[1] + .0722f * p[2], curve = (b + .8f * b * (1 - b) * (b - .33f)) / fmaxf(b, 1e-4f);
         float grain = (rnd(i, f * 2) + rnd(i, f * 2 + 1) - 1) * .8f;
         for (int c = 0; c < 3; c++) out[i * 3 + c] = (uint8_t)cl(p[c] * curve * 255 + grain + .5f, 0, 255);

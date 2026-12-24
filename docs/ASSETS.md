@@ -63,7 +63,9 @@ Materials, tree variations, snow caps and other things that more than one scene 
 | Name | What | File | Made from | Used in | Notes |
 |---|---|---|---|---|---|
 | `spruces` | Six tall (T1-T6) and two young (Y1, Y2) snowy spruces | `blender/aurora_lake/cache/trees/<name>.blend` | `spruce_tall`, material of `snow_nodes` | aurora_lake | Render only, like the bought tree. Make again with `aurora_lake/trees.py build`, about 5 s a tree. 21 million triangles together. With 1,945 far copies the scene fits in 6 GB at 3840x2160. Copies for other scenes: `blender/shared/assets/spruces/`, used by snowfall |
-| `spruces` N1, N2 | Two tall spruces under heavy snow, good at 14 m | `blender/shared/assets/spruces/N1.blend`, `N2.blend` | `spruce_tall`, material of `snow_nodes` | snowfall | Render only. 4.9 and 3.8 million triangles. Make again with `snowfall/trees.py N1` (or `N2`), about 6 s each |
+| `spruces` N1, N2 | Two tall spruces covered evenly in heavy snow | `blender/shared/assets/spruces/N1.blend`, `N2.blend` | `spruce_tall`, material of `snow_nodes` | none now | Render only. 4.9 and 3.8 million triangles. Look flat and grey: N3-N5 are better |
+| `spruces` N3-N5 | Three tall spruces with thick pads of snow on the branches and needles showing below, good at 14 m | `blender/shared/assets/spruces/N3.blend` to `N5.blend` | `spruce_tall`, material of `snow_nodes` | snowfall | Render only. 3.0-3.8 million triangles. Make again with `snowfall/trees.py N3`, about 8 s each. Darken the needles in the scene, as `snowfall/scene.py` does. Only N5 is in the scene now |
+| `spruces` N6, N7 | Two tall spruces with snow that follows the twigs, best for the nearest places | `blender/shared/assets/spruces/N6.blend`, `N7.blend` | `spruce_tall`, material of `snow_nodes` | snowfall | Render only. 6.2 and 6.6 million triangles. Make again with `snowfall/trees.py N6` (or `N7`), about 12 s each. Plant each twice, turned, for a dense crown |
 
 ## What we have learned
 
