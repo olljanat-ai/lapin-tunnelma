@@ -1,9 +1,23 @@
 # Snowfall log
 
-Realistic forest in `blender/snowfall`, meant to replace the `snowfall` video.
+Realistic forest in `blender/snowfall`, for the `snowfall` video.
 
-**Current stage: 2, waiting at STOP 3** with `review/preview_02.mp4`. Accepted so far: the tree plan (STOP 1), a combining
-tool in C and the look of `review/still_15.png` (STOP 2). The user installed gcc 16.2 (WinLibs, UCRT) for it.
+**Finished:** `review/final_02.mp4` was accepted (STOP 4) and is `snowfall.mp4` in the app since `media-v2`. Accepted before it: the tree plan (STOP 1), a combining
+tool in C, the look of `review/still_15.png` (STOP 2), the movement and **more snow**, amount 1.7 (STOP 3). The user installed gcc 16.2 (WinLibs, UCRT) for it.
+
+## Stage 3: full video (2026-12-24)
+
+`review/final_02.mp4`: 1920x1080, 900 frames, 30 s, H.264 High 4.1, no sound, 66.6 MB. All media in the app would be 93 MB.
+
+- Forest: `scene.py --preset tv4k`, 3840x2160, 160 samples, no tiles needed on 6 GB. Picture 344 s, depth 6 s.
+  `cache/final/` is 230 MB: `picture_.exr` 78 MB, `depth_.exr` 19 MB, `scene.bin` 133 MB (made again by `prepare.py`).
+- Frames: `snowfall_real.exe <scene.bin> 1920 30 1.7 blender/snowfall/out/final`, 129 s on the CPU.
+- 20 flakes followed: 0.56-0.88 m/s, none jumps inside the picture, loop error 0.000 px. Seam before encoding 1.776,
+  neighbours 1.76-1.78. Brightness steady within 0.06 of 255.
+- Encoding: as in `tools/render/README.md`, but `-preset slow -b:v 18M -maxrate 22M -bufsize 36M -g 900 -keyint_min 900
+  -sc_threshold 0`. At 10 Mbit/s the far forest turns mushy, 28 is hardly better than 18.
+- `final_01.mp4` is rejected: a keyframe every 2 s made a small pulse (2.4 against 1.8). Now the only keyframe is at the
+  start, so the seam still has one such step (2.3) every 30 s. The app can then only resume from the start of the video.
 
 ## Stage 2: 10 s preview (2026-12-24)
 

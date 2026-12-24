@@ -1,11 +1,12 @@
 # Renderers
 
 New videos are made in Blender: see `docs/BLENDER.md` and `blender/<scene>/`. What is left here makes the
-sounds, and the snowfall video until its Blender version is accepted.
+sounds, and the falling snow in front of the Blender forest.
 
 | Program | Makes |
 |---|---|
-| `snowfall.c` | `snowfall.mp4` (old version, to be replaced by `blender/snowfall`) |
+| `snowfall_real.c` | the frames of `snowfall.mp4`, from the forest of `blender/snowfall`. Encoding: `docs/SNOWFALL_LOG.md` |
+| `snowfall.c` | the old snowfall video of `media-v1`, no longer used |
 | `sound_fire.py` | `fire_crackle.wav` |
 | `sound_wind.py` | `wind.wav` |
 | `sound_snow.py` | `snow_hush.wav` |

@@ -32,4 +32,13 @@ The aurora video in the app (`aurora_lake`, made in `blender/aurora_lake`) uses 
 | [Snow](https://blendswap.com/blend/33826) (material and generator) | wolfstudio | CC0 |
 | Photoscanned Rock 01-03 (shore stones, links above) | Joshua Whitney | CC0 |
 
+The snowfall video in the app (`snowfall`, made in `blender/snowfall`) uses these. The files are not in this repository.
+
+| Asset | Author | License |
+|---|---|---|
+| [Spruce winter tree covered with snow (22.8 m)](https://superhivemarket.com/products/tree---spruce-winter-tree-covered-with-snow-22) | 3D Shaker (Ján Morek), with Vitaly Ilin | Paid, royalty free |
+| [snow_02](https://polyhaven.com/a/snow_02) (texture) | Rob Tuytel, Poly Haven | CC0 |
+| [Snow010A](https://ambientcg.com/a/Snow010A) (texture) | ambientCG | CC0 |
+| [Snow](https://blendswap.com/blend/33826) (material) | wolfstudio | CC0 |
+
 `gradlew` and `gradle/wrapper` come from Gradle (Apache License 2.0).

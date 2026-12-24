@@ -7,7 +7,7 @@ Every scene: 1920x1080, 30 fps, exactly 30 seconds, a seamless loop, H.264, no a
 |---|---|---|---|
 | 1 | Revontulet | `aurora` | Ready: Blender version (`blender/aurora_lake`) |
 | 2 | Tuli | `fire` | Ready: Nuotio lumessa (`fire_far`) |
-| 3 | Lumisade | `snowfall` | Prototype |
+| 3 | Lumisade | `snowfall` | Ready: Blender version (`blender/snowfall`) |
 | 4 | Sade mökin ikkunassa | `rain` | To do |
 | 5 | Kesäyön järvi | `summer_lake` | To do |
 | 6 | Saunan kiuas | `sauna` | To do, hardest |
@@ -17,8 +17,9 @@ Blue dusk in a snowy spruce forest. Slow, large flakes in at least four depth la
 soft and out of focus. Trees can reuse the `spruces` listed in `docs/ASSETS.md`. Each flake must fall a whole number
 of screen heights and sway a whole number of times per loop. Sound: almost silent, very soft wind.
 
-Prototype: `snowfall.c`. To improve: the spruces all share one structure, the snow surface is plain, and
-the flakes are round dots. Better trees matter most.
+Ready: the forest is rendered once in `blender/snowfall`, and `tools/render/snowfall_real.c` adds the falling snow. The
+video is 67 MB, over the usual 20 MB: at a lower bit rate the snow in the far forest turns mushy. See
+`docs/SNOWFALL_LOG.md`.
 
 ## 4. Sade mökin ikkunassa
 Drops and trails on glass, a blurred dark forest behind, a warm lamp reflected from inside. Drops
