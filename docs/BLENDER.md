@@ -13,6 +13,8 @@ C renderer in `tools/render` is removed when the Blender version of its scene is
 - A home PC with a suitable card works equally well. Android builds and TV installs are easier at home,
   because a cloud machine cannot reach a TV on the home network.
 
+The campfire can also be rendered in 4K on a rented Google Cloud GPU: `docs/CLOUD_RENDER.md`.
+
 ## First session on the machine
 
 1. `nvidia-smi` shows the card. Render Blender's default scene in the background with Cycles and OptiX,
