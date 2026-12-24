@@ -2,10 +2,39 @@
 
 Realistic campfire in `blender/campfire`, meant to replace the `fire_far` video.
 
-**Current stage: 2, waiting at STOP 3 for the user's view of `review/preview_01.mp4`.** Accepted by the user so far: the asset plan (STOP 1) and the look of
+**Current stage: the fix below; its STOP A is accepted, and the firewood waits at STOP B2.** `review/preview_01.mp4` looked artificial and was not accepted. Accepted by the user so far: the asset plan (STOP 1) and the look of
 `still_14.png`, `still_15.png` and `still_16.png` (STOP 2). The user does not need close-up pictures any more.
 Snow 005 could not be downloaded; the user chose `snow_02` and `Snow010A` instead.
 The preview is one full loop: 201 frames, 6.7 s.
+
+## Fix: snow and wood (from 2026-12-24)
+
+Follows `CAMPFIRE_FIX_PROMPT.md` with the user's limits: **keep the camera and framing as they are**, and work only on the snow
+and the wood. So there is no `place.py`, no new forest and no snowfall camera. **STOP A: the user accepted the snow and the woodpile of
+`review/fix_11.png`.** There are no reference photos yet. The user asked for a video preview before the wood in the fire is
+changed: `review/preview_04.mp4`. The wood in the fire and the flames are still the old ones.
+
+After `preview_04` the user said to go on with the wood. **Waiting at STOP B2 for their view of `review/wood_04.png`,
+`wood_04_left.png` and `wood_04_right.png`:** ten pieces alone, in soft daylight.
+
+- `firewood.py` makes them in 23 s, with the pictures (`--only 2 5 8` for a few). Saved to `cache/firewood.blend`, about 816,000
+  faces together. Each is remeshed at 1.3 mm, and its colours are stored in the points, so there are no textures.
+- "Burn wood" has no height map: its shape is worked out from the normal map, whose green channel is upside down.
+- Points also store `wood_char` and `wood_crack`, for the glow in the cracks. No glow is made yet.
+- Rejected: `wood_01` (far too much ash, like rock), `wood_02` (charcoal wet and lumpy, like tar), `wood_03` (too many bark
+  curls, like cardboard).
+
+- `out/preview_04`: `--preset mobile --samples 24`, 201 frames, about 8 s a frame instead of 19. Last to first 0.0013; ordinary
+  steps 0.0019 on average and 0.0034 at most; noise in the corners 0.0008 at most.
+
+- `fix_01`: new ground. Points 6 mm apart up to the camera (they were about 30 mm there), calm drifts, photo relief strong only
+  in a few places, two turned copies against repetition, uneven melted edge. No snow on the stones.
+- `fix_02`: thinner snow by the fire (it hid the stones), paler firelight, fewer crystals, footprints.
+- `fix_03`-`fix_05`: tests. Rejected: the foreground sloped away from the fire, so grazing light made dark blotches.
+- `fix_06`-`fix_08`: foreground rises towards the camera, finer grain, aperture f/8 instead of f/2.8.
+- `fix_09`: flatter drift in front. The user: the two logs on the right look unrealistic.
+- `fix_10`, `fix_11`: the logs replaced with the scanned `wood_pile`, sunk in, with thin snow; turned in `fix_11`.
+- `--light fire side night` makes the test pictures from one scene build, `--part` renders only a part.
 
 ## Machine
 

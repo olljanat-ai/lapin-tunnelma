@@ -4,8 +4,8 @@
 ./tools/win/blender.ps1 blender/campfire/scene.py --preset mobile --frames 1-201 --out blender/campfire/out/preview
 
 Frames are written as 0001.png and so on; frames that already exist are skipped.
---review writes to the next free review/still_NN.png instead.
---close frames the fire tightly, for judging details. With --review it is an extra picture, still_NN_close.png.
+--review writes to the next free review/fix_NN.png instead (still_NN.png are from before the snow was made again).
+--close frames the fire tightly, for judging details. With --review it is an extra picture, fix_NN_close.png.
 """
 import argparse
 import glob
@@ -40,6 +40,11 @@ p.add_argument("--frames", nargs="+", default=["1"], help="such as 1-10, or 1 40
 p.add_argument("--out", default=os.path.join(here, "out", "frames"))
 p.add_argument("--review", action="store_true")
 p.add_argument("--close", action="store_true")
+p.add_argument("--light", nargs="+", choices=("fire", "night", "side"), default=["fire"],
+               help="night and side show the snow without the fire: blue night only, or one low warm lamp as well. "
+                    "Several make one picture each, only with --review")
+p.add_argument("--samples", type=int, help="instead of the preset's own number")
+p.add_argument("--part", type=float, nargs=4, metavar=("X0", "X1", "Y0", "Y1"), help="render only this part, 0-1, y from below")
 args = p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 frames = []
 for part in args.frames:
@@ -162,114 +167,163 @@ def bvh_of(objects):
 
 # --- Ground ---------------------------------------------------------------------------------------
 
-def melted(x, y):
-    """0 on the bare ground by the fire, 1 on untouched snow."""
-    r = math.hypot(x, y)
-    r += 0.09 * noise.noise(Vector((x * 2.6, y * 2.6, 4))) + 0.035 * noise.noise(Vector((x * 9, y * 9, 8)))
-    t = min(max((r - 0.69) / 0.20, 0), 1)
+def hashed(i, j, seed):
+    h = (i.astype(np.int64) * 374761393 + j.astype(np.int64) * 668265263 + seed * 1442695041) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((h ^ (h >> 16)) & 0xFFFFFF) / 0xFFFFFF
+
+
+def field(x, y, seed, octaves=2):
+    """Smooth noise from 0 to 1 for whole arrays, as in the snowfall scene."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    total, size, amount = 0, 0, 1.0
+    for o in range(octaves):
+        i, j = np.floor(x), np.floor(y)
+        u, v = x - i, y - j
+        u, v = u * u * u * (u * (u * 6 - 15) + 10), v * v * v * (v * (v * 6 - 15) + 10)
+        a, b = hashed(i, j, seed + o), hashed(i + 1, j, seed + o)
+        c, d = hashed(i, j + 1, seed + o), hashed(i + 1, j + 1, seed + o)
+        total = total + amount * ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v)
+        size, amount = size + amount, amount * 0.5
+        x, y = x * 2.03 + 17.1, y * 2.03 + 5.3
+    return total / size - 0.5
+
+
+def step(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
 
 
+def melted(x, y):
+    """0 on the bare ground by the fire, 1 on untouched snow. The heat has eaten an uneven edge, not a circle."""
+    r = np.hypot(x, y) + 0.42 * field(x * 1.5, y * 1.5, 4) + 0.16 * field(x * 6, y * 6, 8) + 0.05 * field(x * 22, y * 22, 12)
+    return step(0.70, 0.96, r)
+
+
+STACK = (1.62, 0.75)  # the pile of spare firewood
+
+
 def ground_height(x, y):
-    far = math.hypot(x, y)
-    snow = 0.052 + 0.035 * noise.noise(Vector((x * 0.8, y * 0.8, 1))) + 0.016 * noise.noise(Vector((x * 3.1, y * 3.1, 2)))
-    snow += 0.30 * noise.noise(Vector((x * 0.16, y * 0.16, 9))) * min(far / 7, 1)
-    dirt = 0.012 * noise.noise(Vector((x * 9, y * 9, 5))) + 0.006 * noise.noise(Vector((x * 34, y * 34, 6)))
+    """Bare ground and calm wide drifts. Works for one place or for whole arrays."""
+    far = np.hypot(x, y)
+    # Thin by the fire, where it has sunk, and thicker further out.
+    snow = 0.045 + 0.06 * step(0.8, 1.9, far) + 0.17 * field(x / 2.2, y / 1.6, 1) * step(0.8, 2.0, far) * step(-2.0, -0.6, y) + 0.75 * field(x / 6.5, y / 5, 9) * np.minimum(far / 7, 1)
+    snow = snow + 0.05 * np.exp(-(np.hypot(x - STACK[0], y - STACK[1]) / 0.85) ** 4)  # drifted against the firewood
+    # Rises a little towards the camera, so that the fire lights it evenly instead of only grazing it.
+    snow = snow + 0.16 * step(-0.9, -3.2, y) * step(6, 3, far)
+    dirt = 0.022 * field(x * 9, y * 9, 5) + 0.012 * field(x * 34, y * 34, 6)
     k = melted(x, y)
     return dirt * (1 - k) + snow * k
 
 
-def snow_image(name):
-    """A snow photo map, made smaller so that it fits the memory of the graphics card."""
-    path = os.path.join(assets, name)
-    picture = bpy.data.images.load(path, check_existing=True)
-    if max(picture.size) > TEXTURE_LIMIT:
-        picture.scale(TEXTURE_LIMIT, TEXTURE_LIMIT)
-    return picture
-
-
-# The two photographed snows: folder and file start, tile size in metres, turn in degrees, height in metres.
-SNOWS = {"packed": ("snow_010a/Snow010A_2K-JPG_", 2.3, 25, 0.036), "fine": ("snow_02/textures/snow_02_", 2.0, -38, 0.022)}
-PACKED = {k: snow_image(SNOWS["packed"][0] + v) for k, v in
-          {"color": "Color.jpg", "rough": "Roughness.jpg", "normal": "NormalGL.jpg", "height": "Displacement.jpg"}.items()}
-FINE = {k: snow_image(SNOWS["fine"][0] + v) for k, v in
-        {"color": "diff_4k.jpg", "rough": "rough_4k.jpg", "normal": "nor_gl_4k.exr", "height": "disp_4k.png"}.items()}
-
-
-def snow_uv(name, x, y):
-    _, tile, turn, _ = SNOWS[name]
-    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-    return (x * c - y * s) / tile, (x * s + y * c) / tile
-
-
-def photo_relief(name, picture, x, y):
-    """Height of the photographed snow at each point, around zero."""
+def photo_relief(name, tile, points=512):
+    """A photographed snow surface as a function of place, from -0.5 to 0.5, averaged down so that it is smooth."""
+    picture = bpy.data.images.load(os.path.join(assets, name))
     picture.colorspace_settings.name = "Non-Color"
-    w, h = picture.size
-    data = np.empty(w * h * picture.channels, dtype=np.float32)
+    size = picture.size[0]
+    data = np.empty(size * size * picture.channels, dtype=np.float32)
     picture.pixels.foreach_get(data)
-    data = data.reshape(h, w, -1)[:, :, 0]
-    low, high = np.percentile(data[::8, ::8], (1, 99))
-    u, v = snow_uv(name, x, y)
-    values = data[(v % 1 * h).astype(int) % h, (u % 1 * w).astype(int) % w]
-    return (np.clip((values - low) / (high - low), 0, 1) - 0.5) * SNOWS[name][3]
+    k = size // points
+    data = data.reshape(size, size, -1)[:, :, 0].reshape(points, k, points, k).mean((1, 3))
+    bpy.data.images.remove(picture)
+    low, high = np.percentile(data, (1, 99))
+    data = np.clip((data - low) / (high - low), 0, 1) - 0.5
+
+    def at(x, y, turn):
+        c, s = math.cos(turn), math.sin(turn)
+        u, v = (x * c - y * s) / tile * points, (x * s + y * c) / tile * points
+        i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+        fu, fv, i, j, i1, j1 = u - i, v - j, i % points, j % points, (i + 1) % points, (j + 1) % points
+        return (data[j, i] * (1 - fu) + data[j, i1] * fu) * (1 - fv) + (data[j1, i] * (1 - fu) + data[j1, i1] * fu) * fv
+    return at
 
 
-def make_ground(size=66.0, steps=901):
-    """Points 8 mm apart around the fire and up to the camera, and sparse in the distance."""
-    t = np.linspace(-1, 1, steps)
-    line = t * 3.6 + np.sign(t) * np.abs(t) ** 9 * size
-    # The gentle shapes are worked out on every third line and filled in between.
-    coarse = line[::3]
-    rough_z = np.array([[ground_height(x, y) for x in coarse] for y in coarse])
-    rough_k = np.array([[melted(x, y) for x in coarse] for y in coarse])
+def snow_detail(x, y):
+    """Calm snow almost everywhere, soft lumps in a few places, and fine grain. Two turned copies hide the repetition."""
+    lumps, grain = photo_relief("snow_02/textures/snow_02_disp_4k.png", 2.3), photo_relief("snow_010a/Snow010A_2K-JPG_Displacement.jpg", 0.9)
+    which = step(-0.08, 0.08, field(x / 0.8, y / 0.8, 21))
+    rough = step(0.07, 0.24, field(x / 1.5, y / 1.1, 31))
+    big = lumps(x, y, 0.5) * which + lumps(x + 0.7, y - 0.4, 2.3) * (1 - which)
+    small = grain(x, y, 1.1) * which + grain(x + 0.3, y + 0.5, 2.9) * (1 - which)
+    return big * (0.003 + 0.015 * rough) + small * (0.0035 + 0.003 * rough) + footprints(x, y)
 
-    def fill(a):
-        a = np.array([np.interp(line, coarse, row) for row in a])
-        return np.array([np.interp(line, coarse, column) for column in a.T]).T
 
-    z, k = fill(rough_z), fill(rough_k)
-    x, y = np.meshgrid(line, line)
-    relief = photo_relief("packed", PACKED["height"], x, y) + photo_relief("fine", FINE["height"], x, y)
-    fade = np.clip((9 - np.hypot(x, y)) / 5, 0, 1)
-    z = z + relief * k * fade
-    verts = np.stack([x, y, z], 2).reshape(-1, 3)
-    i, j = np.meshgrid(np.arange(steps - 1), np.arange(steps - 1))
-    a = (j * steps + i).ravel()
-    faces = np.stack([a, a + 1, a + steps + 1, a + steps], 1)
+# Someone has walked between the spare firewood, the fire and the forest. Start, end, sideways bend, number of steps.
+WALKS = [((1.75, -1.75), (0.98, -0.50), 0.12, 4), ((-1.05, 0.85), (-2.9, 6.2), -0.35, 10)]
+
+
+def footprints(x, y):
+    """Boot marks: sole and heel pressed down, a crumbled edge, and a little snow pushed up around them."""
+    z, rng = np.zeros_like(x), random.Random(8)
+    ragged = 0.30 * field(x * 14, y * 14, 51) + 0.16 * field(x * 45, y * 45, 55)
+    for (ax, ay), (bx, by), bend, count in WALKS:
+        heading = math.atan2(by - ay, bx - ax)
+        c, s = math.cos(heading), math.sin(heading)
+        for i in range(count):
+            t = (i + rng.uniform(-0.12, 0.12)) / (count - 1)
+            side = bend * math.sin(math.pi * t) + (0.10 if i % 2 else -0.10) + rng.uniform(-0.03, 0.03)
+            px, py, turn = ax + (bx - ax) * t - s * side, ay + (by - ay) * t + c * side, heading + rng.uniform(-0.2, 0.2)
+            near = np.nonzero((np.abs(x - px) < 0.35) & (np.abs(y - py) < 0.35))
+            dx, dy = x[near] - px, y[near] - py
+            along, across = dx * math.cos(turn) + dy * math.sin(turn), dy * math.cos(turn) - dx * math.sin(turn)
+            sole = np.hypot((along - 0.045) / 0.115, across / 0.056)
+            heel = np.hypot((along + 0.095) / 0.060, across / 0.044)
+            edge = np.minimum(sole, heel) + ragged[near]
+            depth = rng.uniform(0.045, 0.065)
+            z[near] += 0.014 * np.exp(-((edge - 1.45) / 0.28) ** 2) - depth * step(1.30, 0.80, edge)
+    return z
+
+
+def make_ground(cell=0.006):
+    """Points 6 mm apart in everything near the camera, then further and further apart."""
+    grow = np.cumsum(cell * 1.055 ** np.arange(1, 121))
+    grow = grow[grow < 75]
+    x = np.concatenate([-3.4 - grow[::-1], np.arange(-3.4, 3.4, cell), 3.4 + grow])
+    y = np.concatenate([-2.7 - grow[::-1], np.arange(-2.7, 3.2, cell), 3.2 + grow])
+    nx, ny = len(x), len(y)
+    x, y = np.meshgrid(x, y)
+    k = melted(x, y)
+    z = ground_height(x, y) + snow_detail(x, y) * k * step(11, 5, np.hypot(x, y))
+    i = np.arange(nx * ny, dtype=np.int32).reshape(ny, nx)
+    quads = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     mesh = bpy.data.meshes.new("ground")
-    mesh.from_pydata(verts.tolist(), [], faces.tolist())
+    mesh.vertices.add(nx * ny)
+    mesh.vertices.foreach_set("co", np.stack([x, y, z], -1).astype(np.float32).ravel())
+    mesh.loops.add(quads.size)
+    mesh.loops.foreach_set("vertex_index", quads.ravel())
+    mesh.polygons.add(len(quads))
+    mesh.polygons.foreach_set("loop_start", np.arange(0, quads.size, 4, dtype=np.int32))
+    mesh.update(calc_edges=True)
     mesh.shade_smooth()
     mesh.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", k.astype(np.float32).ravel())
-    for name in SNOWS:
-        u, v = snow_uv(name, verts[:, 0], verts[:, 1])
-        layer = mesh.uv_layers.new(name=name)
-        layer.data.foreach_set("uv", np.stack([u, v], 1)[faces.ravel()].astype(np.float32).ravel())
+    print("ground points", nx * ny)
     return link(bpy.data.objects.new("ground", mesh))
 
 
 def snow_shader(n, pos, flat):
-    """The two photographed snows together. flat: the ground, which has texture coordinates; otherwise snow caps."""
-    inputs = {"Specular IOR Level": 0.3, "Subsurface Weight": 0.35, "Subsurface Radius": (0.018, 0.024, 0.032),
-              "Subsurface Scale": 0.4}
+    """White snow with fine grain and a few glittering crystals. flat: the ground, dirty and icy at the melted edge."""
+    color, rough = (0.85, 0.885, 0.94, 1), 0.8
     if flat:
-        at = {name: n.add("ShaderNodeUVMap", uv_map=name).outputs[0] for name in SNOWS}
-        normals = [n.add("ShaderNodeNormalMap", {"Color": n.image(files["normal"], at[name]), "Strength": strength},
-                         uv_map=name).outputs[0] for name, files, strength in (("packed", PACKED, 0.9), ("fine", FINE, 0.9))]
-        normal = n.vec("NORMALIZE", n.vec("ADD", *normals))
-        box = 0.0
-    else:
-        at = {name: n.add("ShaderNodeMapping", {"Vector": pos, "Scale": (1.6 / SNOWS[name][1],) * 3}).outputs[0] for name in SNOWS}
-        normal = n.add("ShaderNodeBump", {"Height": n.image(PACKED["height"], at["packed"], box=0.3), "Strength": 0.7,
-                                          "Distance": 0.03}).outputs[0]
-        box = 0.3
-    # The photo of the fine snow is grey, so it is lightened before it is mixed in for its grain.
-    grain_color = n.vec("MULTIPLY", n.image(FINE["color"], at["fine"], color=True, box=box), (2.05, 2.05, 2.1))
-    inputs["Base Color"] = n.mix(0.45, n.image(PACKED["color"], at["packed"], color=True, box=box), grain_color)
-    inputs["Roughness"] = n.image(PACKED["rough"], at["packed"], box=box)
-    inputs["Normal"] = n.add("ShaderNodeBump", {"Height": n.noise(pos, 420, 3), "Strength": 0.5, "Distance": 0.002,
-                                                "Normal": normal}).outputs[0]
-    return n.add("ShaderNodeBsdfPrincipled", inputs).outputs[0]
+        uneven = n.math("MULTIPLY", n.math("SUBTRACT", n.noise(pos, 14, 6, 0.65), 0.5), 0.9)
+        clean = n.smooth(n.math("ADD", n.attribute("snow"), uneven), 0.45, 1.0)
+        color = n.mix(clean, (0.34, 0.32, 0.30, 1), color)
+        rough = n.linear(clean, 0, 1, 0.35, 0.8)
+        # Specks of soot and bark, fewer further out.
+        away = n.vec("LENGTH", n.vec("MULTIPLY", pos, (1, 1, 0)))
+        speck = n.math("GREATER_THAN", n.noise(pos, 130, 2, 0.5), n.linear(away, 0.8, 1.7, 0.69, 0.80))
+        color = n.mix(n.math("MULTIPLY", speck, 0.75), color, (0.05, 0.04, 0.035, 1))
+    grain = n.math("ADD", n.noise(pos, 120, 4, 0.7), n.math("MULTIPLY", n.noise(pos, 380, 2, 0.6), 0.5))
+    normal = n.add("ShaderNodeBump", {"Height": grain, "Strength": 1.0, "Distance": 0.005}).outputs[0]
+    body = n.add("ShaderNodeBsdfPrincipled", {
+        "Base Color": color, "Roughness": rough, "Specular IOR Level": 0.25, "Subsurface Weight": 0.4,
+        "Subsurface Radius": (0.5, 0.75, 1.0), "Subsurface Scale": 0.018, "Normal": normal}).outputs[0]
+    crystal = n.add("ShaderNodeTexVoronoi", {"Vector": pos, "Scale": 330.0})
+    tone = n.add("ShaderNodeSeparateColor", {0: crystal.outputs["Color"]}).outputs
+    lit = n.math("MULTIPLY", n.math("GREATER_THAN", tone[0], 0.993), n.math("LESS_THAN", crystal.outputs["Distance"], 0.32))
+    facet = n.vec("NORMALIZE", n.vec("ADD", n.add("ShaderNodeNewGeometry").outputs["Normal"],
+                                     n.vec("SUBTRACT", crystal.outputs["Color"], (0.5, 0.5, 0.5))))
+    glint = n.add("ShaderNodeBsdfAnisotropic", {"Color": (0.9, 0.95, 1, 1), "Roughness": 0.22, "Normal": facet}).outputs[0]
+    return n.add("ShaderNodeMixShader", {0: n.math("MULTIPLY", lit, 0.35), 1: body, 2: glint}).outputs[0]
 
 
 ground = make_ground()
@@ -468,9 +522,39 @@ def lay_log(mesh, axis, length, middle, heading, roll, tilts=(0,)):
 lean = range(-40, 41, 2)
 lay_log(wood_mesh, 1, 0.50, (-0.30, -0.02), 12, 0, lean)
 lay_log(wood_mesh, 1, 0.44, (0.30, -0.10), 160, 180, lean)
-# Spare firewood in the snow, outside the ring.
-spare = [lay_log(wood_mesh, 1, 0.46, (1.30, 0.50), 24, 95, range(-12, 13, 2)),
-         lay_log(wood_mesh, 1, 0.42, (1.52, 0.18), -31, 200, range(-12, 13, 2))]
+
+
+def dust_with_snow(material, low, high, amount):
+    """Snow in the material itself, on what faces up, with an uneven edge."""
+    n = Nodes(material.node_tree)
+    out = next(x for x in material.node_tree.nodes if x.type == "OUTPUT_MATERIAL" and x.is_active_output)
+    old = out.inputs["Surface"].links[0].from_socket
+    pos = n.position()
+    rough = n.math("ADD", n.math("SUBTRACT", n.noise(pos, 11, 4, 0.6), 0.5), n.math("SUBTRACT", n.noise(pos, 70, 4, 0.7), 0.5))
+    cover = n.math("MULTIPLY", n.smooth(n.math("ADD", n.up(), rough), low, high), amount)
+    n.put(n.add("ShaderNodeMixShader", {0: cover, 1: old, 2: snow_shader(n, pos, False)}).outputs[0], out.inputs["Surface"])
+
+
+# A scanned pile of firewood beside the fire. Its ground disc is hidden below the snow.
+scan, = append(os.path.join(assets, "wood_pile.blend"), ["Pile of chopped wood"])
+link(scan)
+for modifier in scan.modifiers:
+    if modifier.type == "MULTIRES":
+        modifier.levels = min(modifier.total_levels, 2)
+bpy.context.view_layer.update()
+stack_mesh = bpy.data.meshes.new_from_object(scan.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+bpy.data.objects.remove(scan)
+stack_mesh.shade_smooth()
+co = mesh_points(stack_mesh)
+print("firewood pile faces", len(stack_mesh.polygons), "size", np.ptp(co, axis=0), "lowest", np.percentile(co[:, 2], (0, 10, 25)))
+dust_with_snow(stack_mesh.materials[0], 0.62, 0.95, 0.9)
+stack = link(bpy.data.objects.new("firewood", stack_mesh))
+middle = (co.max(0) + co.min(0)) / 2
+STACK_SIZE = 1.45
+stack.matrix_world = (Matrix.Translation((*STACK, ground_height(*STACK) - 0.11)) @ Matrix.Rotation(math.radians(-25), 4, "Z")
+                      @ Matrix.Scale(STACK_SIZE, 4)
+                      @ Matrix.Translation((-float(middle[0]), -float(middle[1]), -float(np.percentile(co[:, 2], 2)))))
+spare = [stack]
 
 
 # --- Embers and ash -------------------------------------------------------------------------------
@@ -598,7 +682,7 @@ for angle, r, kind, width, turn, mirrored, tilt in STONES:
 
 # --- Snow caps, made with Geometry Nodes ----------------------------------------------------------
 
-def add_snow_caps(objects, name, inner, density=90000.0, thick=0.013):
+def add_snow_caps(objects, name, inner, density=90000.0, thick=0.013, voxel=0.0045):
     """Snow on the upward faces that are further than `inner` metres from the fire."""
     verts, faces = [], []
     for o in objects:
@@ -629,7 +713,7 @@ def add_snow_caps(objects, name, inner, density=90000.0, thick=0.013):
                     n.linear(n.noise(pos, 9, 3), 0.3, 0.7, thick * 0.8, thick * 1.5))
     volume = n.add("GeometryNodePointsToVolume", {"Points": points.outputs["Points"], "Density": 1.0, "Radius": radius})
     volume.inputs["Resolution Mode"].default_value = "Size"
-    volume.inputs["Voxel Size"].default_value = 0.0045
+    volume.inputs["Voxel Size"].default_value = voxel
     surface = n.add("GeometryNodeVolumeToMesh", {"Volume": volume.outputs[0], "Threshold": 0.1})
     blur = n.add("GeometryNodeBlurAttribute", data_type="FLOAT_VECTOR")
     vector_in = next(s for s in blur.inputs if s.type == "VECTOR")
@@ -640,7 +724,7 @@ def add_snow_caps(objects, name, inner, density=90000.0, thick=0.013):
     lumps = n.math("ADD", n.math("MULTIPLY", n.math("SUBTRACT", n.noise(pos, 32, 3), 0.5), 0.014),
                    n.math("MULTIPLY", n.math("SUBTRACT", n.noise(pos, 120, 3), 0.5), 0.005))
     push = n.vec("SCALE", n.add("GeometryNodeInputNormal").outputs[0])
-    n.put(lumps, push.node.inputs["Scale"])
+    n.put(n.math("MULTIPLY", lumps, thick / 0.014), push.node.inputs["Scale"])
     lumpy = n.add("GeometryNodeSetPosition", {"Geometry": rounded.outputs[0], "Offset": push})
     smooth = n.add("GeometryNodeSetShadeSmooth", {0: lumpy.outputs[0]})
     coated = n.add("GeometryNodeSetMaterial", {"Geometry": smooth.outputs[0], "Material": snow_material})
@@ -652,8 +736,9 @@ def add_snow_caps(objects, name, inner, density=90000.0, thick=0.013):
         raise RuntimeError(f"No snow was made for {name}")
 
 
-add_snow_caps(stones, "stone_snow", 0.655)
-add_snow_caps(spare, "log_snow", 0.8, thick=0.016)
+# No snow on the stones: this near the fire it has melted.
+bpy.context.view_layer.update()
+add_snow_caps(spare, "log_snow", 0.8, density=150000.0, thick=0.008, voxel=0.0035)
 
 
 # --- Forest and sky -------------------------------------------------------------------------------
@@ -741,7 +826,7 @@ for matrix, shift in FIRES:
 lamps = []
 for i, size in enumerate((0.12, 0.13, 0.12)):
     lamp = link(bpy.data.objects.new(f"firelight{i}", bpy.data.lights.new(f"firelight{i}", "POINT")))
-    lamp.data.color = (1.0, 0.54, 0.29)  # a little paler than the flames, or the snow looks like sand
+    lamp.data.color = (1.0, 0.70, 0.49)  # clearly paler than the flames, or the snow looks like sand
     lamp.data.shadow_soft_size = size
     lamp.visible_camera = False
     lamps.append(lamp)
@@ -808,6 +893,23 @@ def set_fire(frame):
         lamp.data.energy = LIGHT * share * amount / AVERAGE
 
 
+# Low light from the side shows every fault in the snow.
+side_lamp = link(bpy.data.objects.new("side", bpy.data.lights.new("side", "POINT")))
+side_lamp.location, side_lamp.data.energy = (-2.6, -0.6, 0.45), 160
+side_lamp.data.color, side_lamp.data.shadow_soft_size = (1.0, 0.70, 0.49), 0.12
+side_lamp.hide_render = True
+
+
+def set_light(light):
+    """After set_fire, which decides which sparks are seen."""
+    side_lamp.hide_render = light != "side"
+    for obj in scene.objects:
+        if obj.name.startswith(("flames", "firelight", "coal", "pile")) or obj in logs[:3]:
+            obj.hide_render = light != "fire"
+        elif obj.name.startswith("spark") and light != "fire":
+            obj.hide_render = True
+
+
 # --- Camera and render settings -------------------------------------------------------------------
 
 camera = link(bpy.data.objects.new("camera", bpy.data.cameras.new("camera")))
@@ -823,10 +925,11 @@ def point_camera(close):
 camera.data.clip_end = 500
 camera.data.dof.use_dof = True
 camera.data.dof.focus_distance = 4.15
-camera.data.dof.aperture_fstop = 2.8
+camera.data.dof.aperture_fstop = 8  # the grain of the nearest snow must stay visible
 scene.camera = camera
 
 engine, width, height, samples = PRESETS[args.preset]
+samples = args.samples or samples
 if engine == "CYCLES":
     scene.render.engine = "CYCLES"
     c = scene.cycles
@@ -851,6 +954,10 @@ else:
 scene.render.use_persistent_data = engine == "CYCLES"
 scene.render.resolution_x, scene.render.resolution_y = width, height
 scene.render.resolution_percentage = 100
+if args.part:
+    r = scene.render
+    r.use_border = r.use_crop_to_border = True
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = args.part
 scene.render.fps = 30
 scene.view_settings.view_transform = "Standard"  # AgX turns the edges of the flames pink
 scene.render.image_settings.file_format = "PNG"
@@ -858,20 +965,22 @@ print(f"Scene built in {time.time() - started:.1f} s")
 
 if args.review:
     os.makedirs(review, exist_ok=True)
-    used = [int(x) for f in os.listdir(review) for x in re.findall(r"^still_(\d+)", f)]
+    used = [int(x) for f in os.listdir(review) for x in re.findall(r"^fix_(\d+)", f)]
     number = max(used, default=0) + 1
-    jobs = [(frame, os.path.join(review, f"still_{number + i:02d}.png"), False) for i, frame in enumerate(frames)]
+    wanted = [(frame, light) for frame in frames for light in args.light]
+    jobs = [(frame, os.path.join(review, f"fix_{number + i:02d}.png"), False, light) for i, (frame, light) in enumerate(wanted)]
     if args.close:
-        jobs.append((frames[0], os.path.join(review, f"still_{number:02d}_close.png"), True))
+        jobs.append((frames[0], os.path.join(review, f"fix_{number:02d}_close.png"), True, args.light[0]))
 else:
     folder = os.path.abspath(args.out)
     os.makedirs(folder, exist_ok=True)
-    jobs = [(frame, os.path.join(folder, f"{frame:04d}.png"), args.close) for frame in frames]
-for frame, path, close in jobs:
+    jobs = [(frame, os.path.join(folder, f"{frame:04d}.png"), args.close, args.light[0]) for frame in frames]
+for frame, path, close, light in jobs:
     if os.path.exists(path):
         print("exists", path)
         continue
     set_fire(frame)
+    set_light(light)
     point_camera(close)
     if args.review and close:
         scene.cycles.samples = samples // 2  # the close-up is only for judging details
