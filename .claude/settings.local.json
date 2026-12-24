@@ -55,7 +55,6 @@
       "WebFetch(domain:code.claude.com)"
     ],
     "deny": [
-      "Bash",
       "Monitor",
       "Agent",
       "Workflow",
