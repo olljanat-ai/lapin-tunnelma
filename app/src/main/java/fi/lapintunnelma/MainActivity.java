@@ -25,14 +25,12 @@ import android.widget.TextClock;
 import android.widget.TextView;
 
 public class MainActivity extends Activity implements SurfaceHolder.Callback, VideoLoop.Listener {
-    private static final int[] VOLUMES = {0, 20, 40, 60, 80, 100};
     private static final int[] DIMS = {0, 20, 40, 60, 80};
-    private static final int[] TIMERS = {0, 15, 30, 60, 90, 120};
-    private static final int VOLUME = 0;
-    private static final int DIM = 1;
-    private static final int TIMER = 2;
-    private static final int CLOCK = 3;
-    private static final int ROWS = 4;
+    private static final int[] TIMERS = {0, 15, 30, 60, 90, 120, 180, 240, 300, 360, 480, 600, 720};
+    private static final int DIM = 0;
+    private static final int TIMER = 1;
+    private static final int CLOCK = 2;
+    private static final int ROWS = 3;
     private static final long CLOCK_MOVE_MS = 5 * 60 * 1000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -40,10 +38,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     private final Runnable moveClock = this::moveClock;
 
     private SharedPreferences prefs;
-    private AudioManager audio;
     private SurfaceHolder surface;
     private VideoLoop player;
-    private SoundLoop sound;
 
     private View dimmer;
     private View curtain;
@@ -54,7 +50,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
 
     private int scene;
     private int variant;
-    private int volume;
     private int dim;
     private int timer;
     private boolean clockOn;
@@ -62,21 +57,14 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     private int selectedRow;
     private boolean menuOpen;
     private boolean started;
-    private boolean hasFocus;
     /** Null unless the build has PHONE_SUPPORT. */
     private GestureDetector touch;
-
-    private final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
-        hasFocus = change == AudioManager.AUDIOFOCUS_GAIN;
-        applyVolume();
-    };
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getPreferences(MODE_PRIVATE);
-        audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         loadSettings();
         buildViews();
         applyDim();
@@ -91,7 +79,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
             if (Scene.ALL[i].id.equals(saved)) scene = i;
         }
         loadVariant();
-        volume = clamp(prefs.getInt("volume", 3), VOLUMES.length);
         dim = clamp(prefs.getInt("dim", 0), DIMS.length);
         clockOn = prefs.getBoolean("clock", false);
     }
@@ -161,6 +148,11 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
         help.setText(R.string.menu_help);
         help.setPadding(dp(16), dp(16), dp(16), 0);
         menu.addView(help);
+        TextView music = text(16);
+        music.setTextColor(0xFFB8C4CC);
+        music.setText(R.string.menu_music);
+        music.setPadding(dp(16), dp(16), dp(16), 0);
+        menu.addView(music);
         menu.setVisibility(View.GONE);
         root.addView(menu, new FrameLayout.LayoutParams(
                 dp(400), LayoutParams.MATCH_PARENT, Gravity.END));
@@ -195,21 +187,14 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     // ---- Life cycle ----
 
     @Override
-    @SuppressWarnings("deprecation")
     protected void onStart() {
         super.onStart();
         started = true;
-        hasFocus = audio.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-        startSound();
     }
 
     @Override
-    @SuppressWarnings("deprecation")
     protected void onStop() {
         started = false;
-        stopSound();
-        audio.abandonAudioFocus(focusListener);
         super.onStop();
     }
 
@@ -263,9 +248,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
             case KeyEvent.KEYCODE_MENU:
                 if (first) setMenuOpen(!menuOpen);
                 return true;
-            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                if (first) toggleMute();
-                return true;
             case KeyEvent.KEYCODE_BACK:
                 if (menuOpen) {
                     setMenuOpen(false);
@@ -274,6 +256,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
                 }
                 return true;
             default:
+                // Includes play/pause and the other media keys: Android gives them to the music app.
                 return super.onKeyDown(key, event);
         }
     }
@@ -335,7 +318,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
         curtain.animate().cancel();
         curtain.setAlpha(1f);
         playVideo(0);
-        startSound();
         showHint();
     }
 
@@ -349,14 +331,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
         prefs.edit().putInt("variant_" + now.id, variant).apply();
         playVideo(player == null ? 0 : player.getPosition());
         show(getString(now.variants[variant]), 2500);
-    }
-
-    private void toggleMute() {
-        volume = volume == 0 ? 3 : 0;
-        prefs.edit().putInt("volume", volume).apply();
-        applyVolume();
-        drawMenu();
-        show(getString(R.string.menu_volume) + ": " + value(VOLUME), 2500);
     }
 
     // ---- Settings menu ----
@@ -378,11 +352,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
 
     private void changeSetting(int step) {
         switch (selectedRow) {
-            case VOLUME:
-                volume = clamp(volume + step, VOLUMES.length);
-                prefs.edit().putInt("volume", volume).apply();
-                applyVolume();
-                break;
             case DIM:
                 dim = clamp(dim + step, DIMS.length);
                 prefs.edit().putInt("dim", dim).apply();
@@ -402,8 +371,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     }
 
     private void drawMenu() {
-        int[] names = {R.string.menu_volume, R.string.menu_dim, R.string.menu_timer,
-                R.string.menu_clock};
+        int[] names = {R.string.menu_dim, R.string.menu_timer, R.string.menu_clock};
         for (int i = 0; i < ROWS; i++) {
             boolean selected = i == selectedRow;
             rows[i].setText(getString(names[i]) + ": " + value(i));
@@ -414,15 +382,13 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
 
     private String value(int row) {
         switch (row) {
-            case VOLUME:
-                return volume == 0 ? getString(R.string.off)
-                        : getString(R.string.percent, VOLUMES[volume]);
             case DIM:
                 return dim == 0 ? getString(R.string.off)
                         : getString(R.string.percent, DIMS[dim]);
             case TIMER:
-                return timer == 0 ? getString(R.string.off)
-                        : getString(R.string.minutes, TIMERS[timer]);
+                if (timer == 0) return getString(R.string.off);
+                return TIMERS[timer] < 120 ? getString(R.string.minutes, TIMERS[timer])
+                        : getString(R.string.hours, TIMERS[timer] / 60);
             default:
                 return getString(clockOn ? R.string.on : R.string.off);
         }
@@ -451,32 +417,16 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     }
 
     private void fadeOutAndExit() {
-        stopSound();
+        if (started) stopMusic();
         curtain.animate().cancel();
         curtain.animate().alpha(1f).setDuration(4000).withEndAction(this::finish);
     }
 
-    // ---- Sound ----
-
-    private void startSound() {
-        stopSound();
-        if (started) sound = new SoundLoop(this, Scene.ALL[scene].sound, gain());
-    }
-
-    private void stopSound() {
-        if (sound != null) {
-            sound.stop();
-            sound = null;
-        }
-    }
-
-    private float gain() {
-        float level = VOLUMES[volume] / 100f;
-        return hasFocus ? level * level : 0f;
-    }
-
-    private void applyVolume() {
-        if (sound != null) sound.setVolume(gain());
+    /** Taking the audio focus for good makes the user's music app stop, so the music sleeps too. */
+    @SuppressWarnings("deprecation")
+    private void stopMusic() {
+        AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        audio.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
     }
 
     // ---- Video ----

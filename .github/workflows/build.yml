@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Get videos and sounds
+      - name: Get videos
         run: sh tools/fetch-media.sh
         env:
           GH_TOKEN: ${{ github.token }}

@@ -17,18 +17,18 @@ No ads, no tracking, no permissions, no network. MIT license.
    The Android Gradle Plugin (8.13.0) and Gradle (8.13) must be a compatible pair.
 2. Install on a TV or a Google TV emulator: `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 3. Check by hand: every scene and variant plays; the video loop has no black frame or long hitch;
-   sound loops without a click and changes with the scene; each menu row works; Back closes the menu,
-   then exits; Home and return resumes; the sleep timer fades out and exits; the clock changes corner.
+   music started in another app keeps playing and obeys play/pause; each menu row works; Back closes the menu,
+   then exits; Home and return resumes; the sleep timer fades out, stops the music and exits; the clock changes corner.
 4. Report what you tested and what you could not.
 
 ## Code
 
-- `Scene.java`: the list of scenes. Adding one is two or more files in `res/raw`, a string and one line.
+- `Scene.java`: the list of scenes. Adding one is one or more videos in `res/raw`, a string and one line.
 - `MainActivity.java`: screen, remote keys, settings menu.
 - `VideoLoop.java`: gapless video loop on MediaCodec. MediaPlayer's own looping showed a clear jump.
-- `SoundLoop.java`: gapless WAV loop on AudioTrack. Video files carry no sound of their own.
+- No sound: the user plays music in another app. Do not take audio focus, except when the sleep timer ends to stop it.
 
-Remote: left/right scene, up/down variant, OK menu, play/pause mute, Back close or exit.
+Remote: left/right scene, up/down variant, OK menu, media keys go to the music app, Back close or exit.
 
 ## Rules
 
@@ -43,7 +43,7 @@ Remote: left/right scene, up/down variant, OK menu, play/pause mute, Back close 
   source and its license in `docs/CREDITS.md`. No copyrighted music or film material.
 - Never commit signing keys or passwords.
 - The Play bundle's simple upload limit is 200 MB. Media is about 178 MB now, so check the total
-  before adding a video. Videos and sounds are kept in GitHub Releases, not in git: follow `docs/MEDIA.md`.
+  before adding a video. Videos are kept in GitHub Releases, not in git: follow `docs/MEDIA.md`.
 
 ## Next big step: Blender
 
@@ -53,6 +53,6 @@ all for fire and sauna. Replace one scene at a time, and only after the user has
 
 ## Making a scene
 
-Videos: `docs/BLENDER.md`. Sounds and encoding settings: `tools/render/README.md`. Putting a finished video in the
+Videos: `docs/BLENDER.md`. Encoding settings: `tools/render/README.md`. Putting a finished video in the
 app: `docs/MEDIA.md`. Work on one scene at a time: draw 2 or 3 stills, look at
 them, improve, and only then render the full loop. Show the stills to the user before moving on.

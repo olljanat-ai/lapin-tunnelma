@@ -1,5 +1,5 @@
 #!/bin/sh
-# Downloads the app's videos and sounds from the GitHub Release named in media.version, and checks
+# Downloads the app's videos from the GitHub Release named in media.version, and checks
 # them against media.sha256. Used by GitHub Actions and on Linux or Mac. On Windows: tools/win/media.ps1
 set -eu
 cd "$(dirname "$0")/.."
@@ -13,7 +13,7 @@ check() { (cd "$raw" && tr -d '\r' < "$list" | sha256sum -c --quiet -); }
 if check >/dev/null 2>&1; then
     echo "Media $tag is already here."
 else
-    gh release download "$tag" --dir "$raw" --clobber
+    gh release download "$tag" --pattern '*.mp4' --dir "$raw" --clobber
     check || { echo "Media does not match media.sha256." >&2; exit 1; }
     echo "Media $tag downloaded and checked."
 fi

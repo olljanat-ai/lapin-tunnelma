@@ -13,11 +13,12 @@ nuotion ääreen.
 • Nuotio lumisessa metsässä ja lähikuva tulesta
 • Lumisade kuusimetsässä
 • Kynttilät talvisella ikkunalla
-• Uniajastin, himmennys, äänenvoimakkuus ja kello
+• Oma musiikki taustalle: käynnistä se ensin musiikkisovelluksessa
+• Uniajastin 12 tuntiin asti, himmennys ja kello
 • Toimii ilman verkkoyhteyttä
 • Ei mainoksia, ei kirjautumista, ei tietojen keräämistä
 
-Maisemat ja äänet on luotu tietokoneella.
+Maisemat on luotu tietokoneella.
 
 **Tietosuoja:** Sovellus ei kerää, tallenna palvelimelle eikä jaa mitään tietoja. Asetukset
 tallentuvat vain omaan laitteeseesi.

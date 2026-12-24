@@ -1,7 +1,7 @@
 # Scenes
 
 Every scene: 1920x1080, 30 fps, exactly 30 seconds, a seamless loop, H.264, no audio track, at most
-20 MB. Sound is a separate 30-second WAV (48 kHz, stereo, 16-bit, plain 44-byte header).
+20 MB. Scenes are silent: the user plays their own music.
 
 | # | Finnish name | id | Status |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Every scene: 1920x1080, 30 fps, exactly 30 seconds, a seamless loop, H.264, no a
 ## 3. Lumisade
 Blue dusk in a snowy spruce forest. Slow, large flakes in at least four depth layers, the near ones
 soft and out of focus. Trees can reuse the `spruces` listed in `docs/ASSETS.md`. Each flake must fall a whole number
-of screen heights and sway a whole number of times per loop. Sound: almost silent, very soft wind.
+of screen heights and sway a whole number of times per loop.
 
 Ready: the forest is rendered once in `blender/snowfall`, and `tools/render/snowfall_real.c` adds the falling snow. The
 video is 67 MB, over the usual 20 MB: at a lower bit rate the snow in the far forest turns mushy. See
@@ -23,11 +23,11 @@ video is 67 MB, over the usual 20 MB: at a lower bit rate the snow in the far fo
 
 ## 4. Sade mökin ikkunassa
 Drops and trails on glass, a blurred dark forest behind, a warm lamp reflected from inside. Drops
-should refract the background. Sound: rain on a roof, broadband, no hum.
+should refract the background.
 
 ## 5. Kesäyön järvi
 Midnight sun low over a still lake, drifting mist, small ripples, birch or spruce shore. Slow and
-bright pink-gold, not dark. Sound: light water and a distant bird now and then.
+bright pink-gold, not dark.
 
 ## 6. Saunan kiuas
 Close-up of dark rounded stones on a wood-burning stove, glow from below, slow steam. Every half
