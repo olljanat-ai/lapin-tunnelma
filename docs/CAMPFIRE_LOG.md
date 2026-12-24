@@ -2,10 +2,11 @@
 
 Realistic campfire in `blender/campfire`, meant to replace the `fire_far` video.
 
-**Current stage: the fix below; its STOP A is accepted, and its STOP B2 too. The new pile waits for the user's view.** `review/preview_01.mp4` looked artificial and was not accepted. Accepted by the user so far: the asset plan (STOP 1) and the look of
+**Current stage: `review/preview_05.mp4`, the 30 s loop at 1280x720, is in the app as `fire_far.mp4` (`media-v4`). The user tries it
+on the TV before the final 1920x1080 render.** `review/preview_01.mp4` looked artificial and was not accepted. Accepted by the user so far: the asset plan (STOP 1) and the look of
 `still_14.png`, `still_15.png` and `still_16.png` (STOP 2). The user does not need close-up pictures any more.
 Snow 005 could not be downloaded; the user chose `snow_02` and `Snow010A` instead.
-The preview is one full loop: 201 frames, 6.7 s.
+Previews 01-04 are one loop of the old fire: 201 frames, 6.7 s.
 
 ## Fix: snow and wood (from 2026-12-24)
 
@@ -30,6 +31,9 @@ To `fix_18`: "better but go further". **STOP C: the user accepted `review/fix_27
 - **The user asked to publish this preview when it is ready** (24.12.2026), to try it on the TV before the final render:
   check it, encode with the settings in `tools/render/README.md`, copy over `fire_far.mp4`, publish the next media version
   (`media-v4`, if still free), commit and push. The rest of the media is 152 MiB, and the limit is 190.
+- Result: simulation 6,932 s and 9.6 GB (keep it for the final render). Preview 11.5 s a frame, about 15 s beside the simulation.
+  900 frames, none missing. Last to first 0.01256; ordinary steps average 0.01111, largest 0.01504. Brightness 0.128-0.176. The loop
+  point and the blended frames look natural in a sheet of still frames. 19.2 MB at the 5 Mbit/s limit.
 - Before the final render: compare softer grain and stronger compression for file size.
 
 `motion_01.mp4` is frames 28-60 of `flames_01` at 1280x720 and 24 samples, played six
@@ -43,7 +47,6 @@ Several sessions share the graphics card: `blender/tools/wait_gpu.py` waits unti
   Light and flames far too strong in `fix_19`.
 - Snowy spruces N6, T2, T4, Y1, Y2 instead of the firs. The scene now takes about 52 s to build.
 - Two pieces have rolled off the woodpile (10 and 11 in `firewood.py`), and boot prints lead from the camera to the fire.
-- Sparks still follow the old 201-frame loop.
 
 In `fix_18`: snow trodden in three places (`STOOD`), dirt and blown ash on it, kicked lumps,
 litter (`make_litter`: splinters, bark, charcoal, twigs, a stick for poking the fire), and `like_a_camera`: glow, darker

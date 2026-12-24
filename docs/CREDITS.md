@@ -8,7 +8,8 @@ Poppins (SIL Open Font License 1.1).
 The Blender campfire in `blender/fire` (not in the app yet) uses these CC0 assets from Poly Haven
 (polyhaven.com): textures `pine_bark` and `snow_02`, models `namaqualand_stones_01` and `fir_sapling_medium`.
 
-The realistic campfire in `blender/campfire` (not in the app yet) uses these. The files are not in this repository.
+The campfire video in the app (`fire_far`, made in `blender/campfire`) uses these. The files are not in this repository.
+Since `media-v4` the flames are our own simulation, and Campfire 03 and Wood Log are only in earlier versions.
 
 | Asset | Author | License |
 |---|---|---|

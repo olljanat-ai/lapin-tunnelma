@@ -42,7 +42,7 @@ Remote: left/right scene, up/down variant, OK menu, play/pause mute, Back close 
 - Media: only what this repo generates, or material whose license allows it. Record every outside
   source and its license in `docs/CREDITS.md`. No copyrighted music or film material.
 - Never commit signing keys or passwords.
-- The Play bundle's simple upload limit is 200 MB. Media is about 160 MB now, so check the total
+- The Play bundle's simple upload limit is 200 MB. Media is about 178 MB now, so check the total
   before adding a video. Videos and sounds are kept in GitHub Releases, not in git: follow `docs/MEDIA.md`.
 
 ## Next big step: Blender
