@@ -45,6 +45,8 @@ p.add_argument("--light", nargs="+", choices=("fire", "bare", "night", "side"), 
                     "without the fire: blue night only, or one low warm lamp as well. "
                     "Several make one picture each, only with --review")
 p.add_argument("--fire", default="old", help="folder in cache/ made by flames.py, or old for the CGHEVEN fire")
+p.add_argument("--loop", type=int, default=0, help="frames in the loop of a simulated fire, which needs 30 + loop + blend frames")
+p.add_argument("--blend", type=int, default=30, help="frames in which the end fades into the beginning")
 p.add_argument("--flame", type=float, default=190.0, help="brightness of simulated flames")
 p.add_argument("--samples", type=int, help="instead of the preset's own number")
 p.add_argument("--part", type=float, nargs=4, metavar=("X0", "X1", "Y0", "Y1"), help="render only this part, 0-1, y from below")
@@ -417,8 +419,42 @@ FIRES = [(fire_place(0.0, 0.0, -0.045, FIRE_TURN, 1.08), 0),
 
 SIMULATED = args.fire != "old"
 if SIMULATED:  # made by flames.py around these logs; the grid starts at the corner of its box
+    SETTLE = 30  # the fire has only just been lit in the first frames
+
+    def simulated(frame):
+        """The file of one frame. While flames.py is still running, wait until the file is complete."""
+        path, following = (os.path.join(here, "cache", args.fire, "data", f"fluid_data_{k:04d}.vdb") for k in (frame, frame + 1))
+        begin = time.time()
+        while not (os.path.exists(path) and (os.path.exists(following) or time.time() - os.path.getmtime(path) > 60)):
+            if time.time() - begin > 3600:
+                raise SystemExit(f"No simulated frame after an hour: {path}")
+            time.sleep(2)
+        return path
+
     def fire_file(frame, shift=0):
-        return os.path.join(here, "cache", args.fire, "data", f"fluid_data_{frame:04d}.vdb")
+        """With --loop, the frames after the end fade out over the first ones, so that the last leads to the first."""
+        if not args.loop:
+            return simulated(frame)
+        frame = (frame - 1) % args.loop + 1
+        if frame > args.blend:
+            return simulated(SETTLE + frame)
+        path = os.path.join(here, "cache", args.fire, f"loop_{args.loop}_{args.blend}_{frame:04d}.vdb")
+        if not os.path.exists(path):
+            new = frame / (args.blend + 1)
+            old_grid, new_grid = (vdb.read(simulated(SETTLE + k), "flame") for k in (args.loop + frame, frame))
+            tops = [g.evalActiveVoxelBoundingBox()[1] for g in (old_grid, new_grid)]
+            a, b = (np.zeros([max(x, y, 0) + 1 for x, y in zip(*tops)], np.float32) for _ in range(2))
+            old_grid.copyToArray(a)
+            new_grid.copyToArray(b)
+            # Brightness follows about the power 1.5 of the value, so blend that. A plain mean would dip.
+            mixed = ((1 - new) * np.maximum(a, 0) ** 1.5 + new * np.maximum(b, 0) ** 1.5) ** (2 / 3)
+            blend = vdb.FloatGrid()
+            blend.copyFromArray(mixed.astype(np.float32), tolerance=1e-4)
+            blend.name, blend.transform, blend.gridClass = "flame", new_grid.transform, new_grid.gridClass
+            vdb.write(path, [blend])
+        return path
+
+    LOOP = args.loop or LOOP
 
     FIRES = [(Matrix.Translation((-0.575, -0.5, -0.02)), 0)]
 
@@ -961,7 +997,7 @@ bpy.data.objects.remove(bpy.context.object)
 spark_mesh.materials.append(m)
 rng = random.Random(31)
 sparks = []
-for i in range(26):
+for i in range(max(1, round(26 * LOOP / 201))):  # as many at a time whatever the length of the loop
     obj = link(bpy.data.objects.new(f"spark{i:02d}", spark_mesh))
     obj.visible_diffuse = obj.visible_glossy = obj.visible_shadow = False
     sparks.append((obj, rng.uniform(0, LOOP), rng.uniform(35, 75), rng.uniform(0, 6.28), 0.17 * math.sqrt(rng.random()),

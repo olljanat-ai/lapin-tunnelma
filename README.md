@@ -1,24 +1,43 @@
 # Lapin Tunnelma
 
-Lapin tunnelmaa televisioon: revontulet, nuotio, lumisade ja kynttilät koko ruudulla. Ilmainen Google TV- ja
+Lapin tunnelmaa televisioon: revontulet, nuotio ja lumisade koko ruudulla. Ilmainen Google TV- ja
 Android TV -sovellus ilman mainoksia, kirjautumista tai verkkoyhteyttä.
 
-![Revontulet](store/screenshot-1-revontulet.png)
+## Maisemat
+
+Kuvat ovat sovelluksen videoista.
+
+### Revontulet
+
+![Vihreät revontulet jäätyneen järven ja valaistun mökin yllä](store/screenshot-1-revontulet.png)
+
+### Tuli
+
+![Nuotio lumisessa metsässä yöllä, vieressä pino koivuhalkoja](store/screenshot-2-nuotio.png)
+
+### Lumisade
+
+Metsäjänis käy aukiolla silloin tällöin.
+
+![Lumisade kuusimetsässä hämärässä, aukiolla istuu valkoinen jänis](store/screenshot-3-lumisade.png)
 
 ## Kaukosäädin
 
 | Painike | Toiminto |
 |---|---|
 | Vasen, oikea | Vaihda maisemaa |
-| Ylös, alas | Nuotio tai lähikuva (tuli) |
 | OK | Asetukset: äänenvoimakkuus, himmennys, uniajastin, kello |
 | Toisto/tauko | Mykistä |
 | Takaisin | Sulje asetukset tai sovellus |
 
 ## Building (English)
 
-Not yet compiled or tested on a TV. Needs JDK 17+ and Android SDK 36:
+GitHub builds a test APK on every push: Actions > Build APK > Artifacts.
 
+To build it yourself you need JDK 17+, Android SDK 36 and the GitHub CLI. The videos and sounds are not in git, so
+download them first (`docs/MEDIA.md`):
+
+    sh tools/fetch-media.sh
     sh ./gradlew assembleDebug
     adb install -r app/build/outputs/apk/debug/app-debug.apk
 
@@ -26,8 +45,6 @@ The debug build can also be tested on an Android phone. Swipe left or right for 
 the variant, and tap for the menu. In the menu, tap the left or right half of a row to change it, and tap
 outside to close. This is off in release builds: `PHONE_SUPPORT` in `app/build.gradle` and the launcher
 icon in `app/src/debug/AndroidManifest.xml`.
-
-GitHub also builds a test APK on every push: Actions > Build APK > Artifacts.
 
 Developing with Claude Code: open the folder and start `claude`. Instructions are in `CLAUDE.md`, and
 planned scenes are in `docs/SCENES.md`.

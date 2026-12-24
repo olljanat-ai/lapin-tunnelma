@@ -19,7 +19,20 @@ After `preview_04` the user said to go on with the wood. **STOP B2: the user acc
 
 The user's answer to `fix_16`: much better, but too polished; the real world is raw, unexpected and full of mistakes.
 To `fix_18`: "better but go further". **STOP C: the user accepted `review/fix_27.png`** (`fix_28.png` is another moment of it).
-**STOP D: `review/motion_01.mp4` waits for their view**: frames 28-60 of `flames_01` at 1280x720 and 24 samples, played six
+**After `review/motion_01.mp4` the user said "do it"**, so the 30 s loop is being made:
+
+- `flames.py --res 144 --frames 960 --loop 900 --heat 1.9 --burn 0.75 --swirl 0.55 --fuel 0.9 --name flames_30s`: the fuel
+  pulses a whole number of times in 900 frames. 30 frames to settle, 900 for the loop, 30 to blend.
+- `scene.py --fire flames_30s --loop 900` blends the end into the beginning in the flame data and gives the sparks the same
+  cycle. It waits for frames that are not simulated yet, so both can run at once; frames 1-30 need the end, so they go last:
+  `--preset mobile --samples 24 --frames 31-900 1-30 --out blender/campfire/out/preview_05`. If it stops, run it again:
+  finished frames are skipped.
+- **The user asked to publish this preview when it is ready** (24.12.2026), to try it on the TV before the final render:
+  check it, encode with the settings in `tools/render/README.md`, copy over `fire_far.mp4`, publish the next media version
+  (`media-v4`, if still free), commit and push. The rest of the media is 152 MiB, and the limit is 190.
+- Before the final render: compare softer grain and stronger compression for file size.
+
+`motion_01.mp4` is frames 28-60 of `flames_01` at 1280x720 and 24 samples, played six
 times, with a jump at each repeat. 12-18 s a frame. The grain makes it 7.7 Mbit/s at CRF 19, against 1.6 for `preview_04`.
 Several sessions share the graphics card: `blender/tools/wait_gpu.py` waits until it is free.
 

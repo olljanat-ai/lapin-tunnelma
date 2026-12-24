@@ -19,6 +19,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 p = argparse.ArgumentParser()
 p.add_argument("--res", type=int, default=96)
 p.add_argument("--frames", type=int, default=60)
+p.add_argument("--loop", type=int, default=0, help="frames in the finished loop; simulate 60 more: 30 to settle, 30 to blend")
 p.add_argument("--name", default="test")
 p.add_argument("--fuel", type=float, default=1.0)
 p.add_argument("--burn", type=float, default=0.60)
@@ -99,8 +100,11 @@ def flow(place, size, fuel, period):
     f.flow_type, f.flow_behavior, f.surface_distance = "FIRE", "INFLOW", 0.5
     curve = f.driver_add("fuel_amount")
     a, b = rng.uniform(0, 6.28), rng.uniform(0, 6.28)
-    curve.driver.expression = (f"max(0, {fuel:.3f} * (0.60 + 0.55 * sin(frame / {period:.1f} + {a:.2f})"
-                               f" + 0.35 * sin(frame / {period * 0.37:.1f} + {b:.2f})))")
+    slow, fast = 1 / period, 1 / (period * 0.37)
+    if args.loop:  # whole numbers of waves, so that the fuel is the same again after the loop
+        slow, fast = (max(1, round(w * args.loop / math.tau)) * math.tau / args.loop for w in (slow, fast))
+    curve.driver.expression = (f"max(0, {fuel:.3f} * (0.60 + 0.55 * sin(frame * {slow:.7f} + {a:.2f})"
+                               f" + 0.35 * sin(frame * {fast:.7f} + {b:.2f})))")
 
 
 for place in charred[pick.choice(len(charred), 15, replace=False)]:
