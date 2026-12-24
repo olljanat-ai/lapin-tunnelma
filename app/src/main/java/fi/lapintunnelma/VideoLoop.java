@@ -18,6 +18,10 @@ import java.nio.ByteBuffer;
  * decoder there, which shows as a jump. Here the first frame simply follows the last one: the decoder
  * never notices the end of the file, because the timestamps keep growing.
  * The file must have no sound track and must start with a key frame.
+ *
+ * A scene may also have a rare video. Now and then it is played once instead of the normal one, in the same
+ * way: its first frame follows the last frame of the normal video. If that is not possible, only the normal
+ * video is played.
  */
 final class VideoLoop {
     /** Both are called on the thread of the given handler. */
@@ -34,8 +38,14 @@ final class VideoLoop {
     /** When a frame is later than this, the clock is moved instead of hurrying to catch up. */
     private static final long LATE_NS = 50_000_000;
 
+    // Shortest and longest wait for the rare video, in seconds. It then starts at the next loop point, up to 30 s
+    // later: 3-5 minutes after the start, and 8-12 minutes after the last time. Debug builds do not wait for long.
+    private static final int[] FIRST_WAIT = BuildConfig.DEBUG ? new int[]{15, 20} : new int[]{180, 270};
+    private static final int[] NEXT_WAIT = BuildConfig.DEBUG ? new int[]{45, 50} : new int[]{480, 690};
+
     private final Context context;
     private final int resource;
+    private final int rareResource;
     private final Surface surface;
     private final int startMs;
     private final Handler handler;
@@ -45,15 +55,24 @@ final class VideoLoop {
     private volatile int positionMs;
 
     // Used only by the video thread.
+    private MediaExtractor normal;
+    /** Null when the scene has no rare video, or it cannot be used. */
+    private MediaExtractor rare;
+    /** The one of the two that is being played. */
+    private MediaExtractor file;
+    private boolean rareUsed;
+    private long rareAtMs;
     private long offsetUs;
     private long firstUs;
     private long lastUs;
     private int frames;
 
-    VideoLoop(Context context, int resource, Surface surface, int startMs, Handler handler,
-              Listener listener) {
+    /** rareResource is 0 when the scene has no rare video. */
+    VideoLoop(Context context, int resource, int rareResource, Surface surface, int startMs,
+              Handler handler, Listener listener) {
         this.context = context.getApplicationContext();
         this.resource = resource;
+        this.rareResource = rareResource;
         this.surface = surface;
         this.startMs = startMs;
         this.handler = handler;
@@ -79,28 +98,46 @@ final class VideoLoop {
     }
 
     private void run() {
-        MediaExtractor file = new MediaExtractor();
-        MediaCodec decoder = null;
         try {
-            MediaFormat format = open(file);
-            decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
-            decoder.configure(format, surface, null, 0);
-            decoder.start();
-            fillScreen(decoder);
-            if (startMs > 0) file.seekTo(startMs * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
-            play(file, decoder, format.getLong(MediaFormat.KEY_DURATION));
+            try {
+                playFiles(rareResource, startMs);
+            } catch (IOException | RuntimeException e) {
+                if (!running || !rareUsed) throw e;
+                // This TV cannot change from one file to the other: start again with the normal video only.
+                Log.w(TAG, "The rare video stopped the player, going on without it", e);
+                playFiles(0, 0);
+            }
         } catch (IOException | RuntimeException e) {
             if (running) {
                 Log.e(TAG, "Cannot play video", e);
                 handler.post(() -> listener.onVideoError(this));
             }
-        } finally {
-            if (decoder != null) decoder.release();
-            file.release();
         }
     }
 
-    private MediaFormat open(MediaExtractor file) throws IOException {
+    private void playFiles(int rareVideo, int fromMs) throws IOException {
+        MediaCodec decoder = null;
+        normal = new MediaExtractor();
+        file = normal;
+        offsetUs = 0;
+        frames = 0;
+        try {
+            MediaFormat format = open(normal, resource);
+            if (rareVideo != 0) openRare(rareVideo, format);
+            decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
+            decoder.configure(format, surface, null, 0);
+            decoder.start();
+            fillScreen(decoder);
+            if (fromMs > 0) normal.seekTo(fromMs * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            play(decoder, format.getLong(MediaFormat.KEY_DURATION));
+        } finally {
+            if (decoder != null) decoder.release();
+            normal.release();
+            closeRare();
+        }
+    }
+
+    private MediaFormat open(MediaExtractor file, int resource) throws IOException {
         try (AssetFileDescriptor source = context.getResources().openRawResourceFd(resource)) {
             file.setDataSource(source.getFileDescriptor(), source.getStartOffset(), source.getLength());
         }
@@ -119,13 +156,13 @@ final class VideoLoop {
         decoder.setVideoScalingMode(MediaCodec.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
     }
 
-    private void play(MediaExtractor file, MediaCodec decoder, long durationUs) throws IOException {
+    private void play(MediaCodec decoder, long durationUs) throws IOException {
         MediaCodec.BufferInfo frame = new MediaCodec.BufferInfo();
         boolean started = false;
         long clockNs = 0;
         while (running) {
             int in;
-            while (running && (in = decoder.dequeueInputBuffer(0)) >= 0) feed(file, decoder, in);
+            while (running && (in = decoder.dequeueInputBuffer(0)) >= 0) feed(decoder, in);
 
             int out = decoder.dequeueOutputBuffer(frame, WAIT_US);
             if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) fillScreen(decoder);
@@ -150,17 +187,15 @@ final class VideoLoop {
         }
     }
 
-    /** Gives the decoder the next frame of the file. After the last frame comes the first one again. */
-    private void feed(MediaExtractor file, MediaCodec decoder, int in) throws IOException {
+    /** Gives the decoder the next frame of the file. After the last frame comes the first one of the next file. */
+    private void feed(MediaCodec decoder, int in) throws IOException {
         ByteBuffer buffer = decoder.getInputBuffer(in);
         if (buffer == null) throw new IOException("No input buffer");
         int size = file.readSampleData(buffer, 0);
         if (size < 0) {
             if (frames < 2) throw new IOException("Video is empty");
             long frameUs = Math.round((lastUs - firstUs) / (double) (frames - 1));
-            file.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
-            size = file.readSampleData(buffer, 0);
-            if (size < 0) throw new IOException("Cannot return to the start of the video");
+            size = startNext(buffer);
             // The first frame of the file is shown one frame after the last one.
             offsetUs += lastUs + frameUs - file.getSampleTime();
             frames = 0;
@@ -172,5 +207,71 @@ final class VideoLoop {
         frames++;
         decoder.queueInputBuffer(in, 0, size, offsetUs + time, 0);
         file.advance();
+    }
+
+    /** Goes to the start of the next file, usually the same one again, and reads its first frame. */
+    private int startNext(ByteBuffer buffer) throws IOException {
+        if (rare != null && file == normal && SystemClock.elapsedRealtime() >= rareAtMs) {
+            rareUsed = true;
+            int size = readFirst(rare, buffer);
+            if (size >= 0) {
+                Log.i(TAG, "Rare video");
+                file = rare;
+                planRare(NEXT_WAIT);
+                return size;
+            }
+            Log.w(TAG, "Cannot read the rare video");
+            closeRare();
+        }
+        file = normal;
+        int size = readFirst(normal, buffer);
+        if (size < 0) throw new IOException("Cannot return to the start of the video");
+        return size;
+    }
+
+    private static int readFirst(MediaExtractor file, ByteBuffer buffer) {
+        file.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+        return file.readSampleData(buffer, 0);
+    }
+
+    // ---- The rare video ----
+
+    /** Opened before it is needed. It is left out when the decoder would have to be set up again for it. */
+    private void openRare(int resource, MediaFormat format) {
+        rare = new MediaExtractor();
+        try {
+            MediaFormat other = open(rare, resource);
+            if (sameSetup(format, other)) {
+                // The decoder's buffers must have room for the largest frame of both files.
+                String key = MediaFormat.KEY_MAX_INPUT_SIZE;
+                if (format.containsKey(key) && other.containsKey(key)) {
+                    format.setInteger(key, Math.max(format.getInteger(key), other.getInteger(key)));
+                }
+                planRare(FIRST_WAIT);
+                return;
+            }
+            Log.w(TAG, "The rare video has different settings");
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "Cannot open the rare video", e);
+        }
+        closeRare();
+    }
+
+    private static boolean sameSetup(MediaFormat a, MediaFormat b) {
+        for (String key : new String[]{"csd-0", "csd-1"}) {
+            ByteBuffer one = a.getByteBuffer(key);
+            if (one == null || !one.equals(b.getByteBuffer(key))) return false;
+        }
+        return a.getString(MediaFormat.KEY_MIME).equals(b.getString(MediaFormat.KEY_MIME));
+    }
+
+    private void planRare(int[] seconds) {
+        long span = (seconds[1] - seconds[0]) * 1000L;
+        rareAtMs = SystemClock.elapsedRealtime() + seconds[0] * 1000L + (long) (Math.random() * span);
+    }
+
+    private void closeRare() {
+        if (rare != null) rare.release();
+        rare = null;
     }
 }

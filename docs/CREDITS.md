@@ -21,7 +21,8 @@ The realistic campfire in `blender/campfire` (not in the app yet) uses these. Th
 | [Burn wood](https://www.blendkit.com/asset-gallery-detail/e05ec65d-0f83-4ee8-b7ba-95604d749528/) (material) | BumpkinCZ | BlenderKit Royalty Free |
 | [snow_02](https://polyhaven.com/a/snow_02) (texture) | Rob Tuytel, Poly Haven | CC0 |
 | [Snow010A](https://ambientcg.com/a/Snow010A) (texture) | ambientCG | CC0 |
-| [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) (spruces) | Poly Haven | CC0 |
+| [Spruce winter tree covered with snow (22.8 m)](https://superhivemarket.com/products/tree---spruce-winter-tree-covered-with-snow-22) | 3D Shaker (Ján Morek), with Vitaly Ilin | Paid, royalty free |
+| [Snow](https://blendswap.com/blend/33826) (material of the snow on the spruces) | wolfstudio | CC0 |
 
 The aurora video in the app (`aurora_lake`, made in `blender/aurora_lake`) uses these. The files are not in this repository.
 
@@ -43,5 +44,15 @@ The snowfall video in the app (`snowfall`, made in `blender/snowfall`) uses thes
 | [snow_02](https://polyhaven.com/a/snow_02) (texture) | Rob Tuytel, Poly Haven | CC0 |
 | [Snow010A](https://ambientcg.com/a/Snow010A) (texture) | ambientCG | CC0 |
 | [Snow](https://blendswap.com/blend/33826) (material) | wolfstudio | CC0 |
+
+The hare that visits the snowfall (`snowfall_hare`, made in `blender/forest_hare`) uses the snowfall
+assets above, and this model. The file is not in this repository.
+
+| Asset | Author | License |
+|---|---|---|
+| [RABBIT - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/rabbit-realistic-3d-model-demo-free-d70284ea0d7644988bdcd327c3ffb59a) (hare). Changed: fur, colour, shape, movement | WildMesh 3D | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+
+**The hare video is not covered by this project's MIT license, and may not be used commercially, because of the hare.** The app
+works without it.
 
 `gradlew` and `gradle/wrapper` come from Gradle (Apache License 2.0).

@@ -484,7 +484,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     private void playVideo(int position) {
         releasePlayer();
         if (surface == null) return;
-        player = new VideoLoop(this, Scene.ALL[scene].videos[variant], surface.getSurface(), position,
+        Scene now = Scene.ALL[scene];
+        player = new VideoLoop(this, now.videos[variant], now.rare, surface.getSurface(), position,
                 handler, this);
     }
 

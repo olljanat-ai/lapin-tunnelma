@@ -6,6 +6,7 @@ sounds, and the falling snow in front of the Blender forest.
 | Program | Makes |
 |---|---|
 | `snowfall_real.c` | the frames of `snowfall.mp4`, from the forest of `blender/snowfall`. Encoding: `docs/SNOWFALL_LOG.md` |
+| `snowfall_hare.c` | the frames of `snowfall_hare.mp4`: the same, with the hare of `blender/forest_hare`. See `docs/HARE_LOG.md` |
 | `snowfall.c` | the old snowfall video of `media-v1`, no longer used |
 | `sound_fire.py` | `fire_crackle.wav` |
 | `sound_wind.py` | `wind.wav` |
