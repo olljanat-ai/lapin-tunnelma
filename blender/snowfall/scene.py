@@ -33,7 +33,7 @@ NEAR = [("N1", -10.3, 13.6, .62, 1.05, .6), ("N2", 11.6, 14.6, .66, 1.05, 2.1), 
         ("Y1", 8.2, 28.5, .50, 1.1, 5.0),
         ("Y2", -3.7, 9.4, .17, 1.3, 5.2), ("Y1", 5.3, 11.2, .16, 1.3, 1.4), ("Y2", 4.7, 11.9, .11, 1.4, 3.0)]
 MOUNDS = [(-2.6, 11.8, .42, .9), (3.4, 14.4, .50, 1.1), (4.4, 13.6, .28, .6), (-3.6, 20.0, .6, 1.3), (2.2, 27.0, .7, 1.6),
-          (-1.0, 7.2, .16, .5)]
+          (-1.0, 7.2, .20, .5), (1.9, 6.4, .17, .7), (-3.1, 6.6, .24, .8), (.6, 10.2, .26, 1.0), (2.9, 9.0, .22, .55)]
 
 
 def hashed(i, j, seed):
@@ -155,10 +155,7 @@ def forest():
         with bpy.data.libraries.load(os.path.join(shared, "spruces", name + ".blend"), link=False) as (src, dst):
             dst.objects = src.objects
         models[name] = [o.data for o in dst.objects]
-    for image in bpy.data.images:  # the trees of the aurora scene point to that scene's textures
-        path = os.path.join(shared, "spruce_tall", "textures", os.path.basename(image.filepath.replace("\\", "/")))
-        if "spruce_tall" in image.filepath and os.path.exists(path):
-            image.filepath = path
+    # The textures are packed in the tree files. Blender's "Unable to pack file" messages are harmless.
 
     def plant(name, x, y, high, wide, turn, lean, sink):
         m = Matrix.Translation((x, y, float(ground(x, y)) - sink)) @ Matrix.Rotation(lean[0], 4, "X") @ \
@@ -246,11 +243,11 @@ def light():
     link(back.outputs[0], nodes.new("ShaderNodeOutputWorld").inputs[0])
     # The brighter side of the sky, as one very wide light: it shapes the drifts and leaves no shadow edges.
     side = bpy.data.lights.new("bright_sky", "SUN")
-    side.energy, side.angle, side.color = 1.5, math.radians(75), (.46, .60, 1.0)
-    a, e = math.radians(-62), math.radians(24)
+    side.energy, side.angle, side.color = 2.5, math.radians(60), (.46, .60, 1.0)
+    a, e = math.radians(-58), math.radians(20)
     add("bright_sky", side, Vector((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))
                                    ).to_track_quat("Z", "Y").to_matrix().to_4x4())
-    back.inputs[1].default_value = .62
+    back.inputs[1].default_value = .50
     world.mist_settings.start, world.mist_settings.depth, world.mist_settings.falloff = 0, 400, "LINEAR"
     bpy.context.scene.world = world
 

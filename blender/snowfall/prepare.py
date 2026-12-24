@@ -16,7 +16,7 @@ import OpenImageIO as oiio
 here = os.path.dirname(os.path.abspath(__file__))
 HORIZON = .64
 CLEAR, HAZE = 14.0, 62.0  # metres without haze, and the distance in which the view fades to 37 %
-LIGHT = .27             # strength of the rendered light against the sky
+LIGHT = .31            # strength of the rendered light against the sky
 
 
 def ss(a, b, x):
@@ -53,8 +53,8 @@ def newest(folder, start):
 def sky(height):
     """Deep blue above, violet and a faint pink low behind the forest. Linear colours for each row."""
     up = np.clip((HORIZON - (np.arange(height) + .5) / height) / HORIZON, 0, 1)[:, None]
-    low, violet, blue, top = (np.array(c, np.float32) for c in ((.180, .142, .240), (.120, .124, .245), (.058, .092, .220),
-                                                                (.032, .059, .160)))
+    low, violet, blue, top = (np.array(c, np.float32) for c in ((.185, .138, .245), (.108, .114, .255), (.039, .078, .235),
+                                                                (.017, .044, .165)))
     c = low + (violet - low) * ss(.10, .34, up)
     c = c + (blue - c) * ss(.24, .66, up)
     return (c + (top - c) * ss(.55, 1.05, up)).astype(np.float32)
@@ -98,7 +98,7 @@ def main():
     picture = light * LIGHT * seen + fog * (1 - seen) * alpha + behind * (1 - alpha)
     picture = np.maximum(picture, 0).astype(np.float32)
     # The brightest a flake may be in front of the open sky. In front of the forest the C program uses its own colour.
-    flakes = (sky(height) * .80).astype(np.float32)
+    flakes = (sky(height) * .885).astype(np.float32)
     with open(os.path.join(folder, "scene.bin"), "wb") as f:
         np.array([width, height, depth.shape[1], depth.shape[0]], np.int32).tofile(f)
         for a in (picture, flakes, depth):

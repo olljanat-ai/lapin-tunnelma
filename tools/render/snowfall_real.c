@@ -99,6 +99,7 @@ static void flake(const Flake *q, int copy, float t, float dt, float *through) {
     float X1 = X * cs - Y * sn, Y1 = X * sn + Y * cs, Y2 = Y1 * ct - Z * st;
     cx[i] = X1 * r; cy[i] = Y2 * r; cr[i] = r * (.24f + .34f * rnd(q->id, 100 + i)) * (pieces == 2 ? 1.7f : 1); cd[i] = .55f + .9f * rnd(q->id, 120 + i);
   }
+  float thick = pieces == 2 ? 1.5f : pieces == 6 ? 1.05f : .62f;  // large flakes are loose: their middle is not solid
   float edge = .42f, reach = r * 1.9f + soft * 1.15f + 1.6f + .5f * length; int steps = 1 + (int)(length / fmaxf(.8f, .5f * (r + soft)));
   if (steps > 12) steps = 12;
   int x0 = (int)fmaxf(0, floorf(a.x - reach)), x1 = (int)fminf(W - 1, ceilf(a.x + reach)), y0 = (int)fmaxf(0, floorf(a.y - reach)), y1 = (int)fminf(H - 1, ceilf(a.y + reach));
@@ -108,7 +109,7 @@ static void flake(const Flake *q, int copy, float t, float dt, float *through) {
       float m = (k + .5f) / steps - .5f, dx = x + .5f - a.x - b.x * m, dy = y + .5f - a.y - b.y * m;
       for (int i = 0; i < pieces; i++) {
         float ex = dx - cx[i], ey = dy - cy[i], e2 = ex * ex + ey * ey, c2 = cr[i] * cr[i];
-        if (soft < .7f) { float v = c2 + edge * edge + soft * soft * .5f; if (e2 < 9 * v) sum += cd[i] * 1.5f * c2 / v * expf(-e2 / v); }
+        if (soft < .7f) { float v = c2 + edge * edge + soft * soft * .5f; if (e2 < 9 * v) sum += cd[i] * thick * c2 / v * expf(-e2 / v); }
         else { float R = soft + .45f * cr[i], w = fmaxf(.6f, .30f * R), e = cl((R + w * .5f - sqrtf(e2)) / w, 0, 1); sum += cd[i] * 1.5f * c2 / (R * R) * e * e * (3 - 2 * e); }
       } }
     if (sum < 1e-4f) continue;
