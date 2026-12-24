@@ -30,6 +30,8 @@ Metsäjänis käy aukiolla silloin tällöin.
 | Toisto/tauko | Ohjaa musiikkisovellusta |
 | Takaisin | Sulje asetukset tai sovellus |
 
+Sovellus on suomeksi, kun laitteen kieli on suomi, ja muuten englanniksi.
+
 ## Oma musiikki
 
 Maisemat ovat äänettömiä. Käynnistä musiikki ensin musiikkisovelluksessa ja avaa sitten Lapin Tunnelma:

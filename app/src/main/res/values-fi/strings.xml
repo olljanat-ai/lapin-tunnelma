@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Finnish. The default, English, is in res/values/strings.xml: keep the same names in both. -->
+<resources>
+    <string name="scene_fire">Tuli</string>
+    <string name="scene_aurora">Revontulet</string>
+    <string name="scene_snowfall">Lumisade</string>
+
+    <string name="fire_far">Nuotio lumessa</string>
+    <string name="fire_close">Lähikuva</string>
+
+    <string name="hint_scenes">Vasen ja oikea: vaihda maisemaa</string>
+    <string name="hint_variants">Ylös ja alas: lähikuva tai nuotio</string>
+    <string name="hint_menu">OK: asetukset</string>
+
+    <string name="menu_title">Asetukset</string>
+    <string name="menu_dim">Himmennys</string>
+    <string name="menu_timer">Uniajastin</string>
+    <string name="menu_clock">Kello</string>
+    <string name="menu_help">Vasen ja oikea: muuta · Takaisin: sulje</string>
+    <string name="menu_music">Oma musiikki: käynnistä se ensin musiikkisovelluksessa ja avaa sitten Lapin Tunnelma.</string>
+    <string name="off">Pois</string>
+    <string name="on">Päällä</string>
+    <string name="percent">%1$d %%</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours">%1$d h</string>
+    <string name="clock_24">H.mm</string>
+    <string name="clock_12">H.mm</string>
+    <string name="video_error">Videota ei voitu toistaa</string>
+</resources>

@@ -36,5 +36,5 @@ stones or steam look artificial, ask the user before spending more time.
 
 ## Ideas for later
 Tykkylumi (snow-laden trees in blue light), Ruska (autumn fell),
-Tähtitaivas (starry sky). An English version. 4K. Drawing scenes live in OpenGL instead of video,
+Tähtitaivas (starry sky). 4K. Drawing scenes live in OpenGL instead of video,
 which would remove the size limit and make 30-second loops unnecessary.

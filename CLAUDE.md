@@ -1,6 +1,6 @@
 # Lapin Tunnelma
 
-Free, offline Google TV / Android TV app with Lapland mood scenes. Finnish is the default language.
+Free, offline Google TV / Android TV app with Lapland mood scenes. The UI is in English (default) and Finnish, chosen by the device language.
 No ads, no tracking, no permissions, no network. MIT license.
 
 ## Current state
@@ -35,8 +35,8 @@ Remote: left/right scene, up/down variant, OK menu, media keys go to the music a
 - Framework classes only. Do not add AndroidX, Compose, ExoPlayer or analytics without asking.
   If `VideoLoop` visibly hitches on a real TV, propose Media3 ExoPlayer and ask first.
 - Never add ads, tracking or the INTERNET permission.
-- All user-visible text goes in `res/values/strings.xml` (Finnish). English comes later as
-  `res/values-en/strings.xml`; add no hard-coded text that would block that.
+- All user-visible text goes in both `res/values/strings.xml` (English, the default) and
+  `res/values-fi/strings.xml` (Finnish). Add no hard-coded text.
 - Keep text at least 48 dp from the sides and 27 dp from the top and bottom (TV overscan).
 - `applicationId` is `fi.lapintunnelma.tv`. Do not change it, and never change a published scene id.
 - Media: only what this repo generates, or material whose license allows it. Record every outside
