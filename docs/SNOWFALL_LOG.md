@@ -2,8 +2,20 @@
 
 Realistic forest in `blender/snowfall`, meant to replace the `snowfall` video.
 
-**Current stage: 1, waiting at STOP 2** with `review/still_15.png`. Accepted so far: the tree plan (STOP 1) and a combining
-tool in C. The user installed gcc 16.2 (WinLibs, UCRT) for it.
+**Current stage: 2, waiting at STOP 3** with `review/preview_02.mp4`. Accepted so far: the tree plan (STOP 1), a combining
+tool in C and the look of `review/still_15.png` (STOP 2). The user installed gcc 16.2 (WinLibs, UCRT) for it.
+
+## Stage 2: 10 s preview (2026-12-24)
+
+`preview_02.mp4` (amount 1), `preview_02_less.mp4` (0.55) and `preview_02_more.mp4` (1.7): 1280x720, 300 frames, H.264, CRF 14.
+All use the forest of `still_15`. Drawing 300 frames takes 14-36 s on the CPU.
+
+- 20 flakes followed: 0.64-0.91 m/s, none jumps inside the picture, loop error 0.000 px.
+- Loop seam: the step from last to first frame is 1.194 of 255, its neighbours 1.17-1.19. Before the change below, the
+  brightness of the whole picture stayed within 0.04 of 255.
+- `preview_01*` is rejected: the smallest flakes were drawn so sharp that they twinkled as they slid from pixel to pixel.
+  `edge` in `snowfall_real.c` went from .42 to .62 pixels. The change between frames in the far forest fell from about
+  2.36 (encoded file) to 1.84 (frames before encoding).
 
 ## Stage 1: stills (2026-12-24)
 

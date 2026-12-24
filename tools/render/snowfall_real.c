@@ -100,7 +100,8 @@ static void flake(const Flake *q, int copy, float t, float dt, float *through) {
     cx[i] = X1 * r; cy[i] = Y2 * r; cr[i] = r * (.24f + .34f * rnd(q->id, 100 + i)) * (pieces == 2 ? 1.7f : 1); cd[i] = .55f + .9f * rnd(q->id, 120 + i);
   }
   float thick = pieces == 2 ? 1.5f : pieces == 6 ? 1.05f : .62f;  // large flakes are loose: their middle is not solid
-  float edge = .42f, reach = r * 1.9f + soft * 1.15f + 1.6f + .5f * length; int steps = 1 + (int)(length / fmaxf(.8f, .5f * (r + soft)));
+  float edge = .62f, reach  // pixels; sharper, and tiny flakes twinkle as they slide from pixel to pixel
+ = r * 1.9f + soft * 1.15f + 1.6f + .5f * length; int steps = 1 + (int)(length / fmaxf(.8f, .5f * (r + soft)));
   if (steps > 12) steps = 12;
   int x0 = (int)fmaxf(0, floorf(a.x - reach)), x1 = (int)fminf(W - 1, ceilf(a.x + reach)), y0 = (int)fmaxf(0, floorf(a.y - reach)), y1 = (int)fminf(H - 1, ceilf(a.y + reach));
   for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
