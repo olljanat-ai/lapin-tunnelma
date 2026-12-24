@@ -3,6 +3,8 @@ out/
 cache/
 /assets/
 /*/assets/
+/shared/assets/
+/scans/
 /*/cache/
 /*/out/
 /*/review/

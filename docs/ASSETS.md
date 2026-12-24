@@ -1,51 +1,94 @@
-# Assets
+# Shared list of assets
 
-The common list of downloaded and bought assets, for every scene. The files are not in git: `blender/.gitignore`
-keeps out every `assets/`, `cache/`, `out/` and `review/` folder and every `.blend` file.
+Every 3D model, texture and simulation used in any scene, in one place. **Read this before looking for,
+downloading or buying anything.** `docs/CREDITS.md` is the public list of credits. This file is the
+working list: where the files are, what may be done with them, and what we have learned.
 
-- Look here before saying that something is missing.
-- Add what you learn about an asset to its row or its notes.
-- Never change the originals, and never commit paid or royalty-free files. Credits go in `docs/CREDITS.md`.
+The files are never in git. This list is, so it must not contain receipts, licence keys, account names
+or personal paths.
 
-Paths are under `blender/`.
+## Where files go
 
-| Asset | Folder | Used by | Licence | Facts |
-|---|---|---|---|---|
-| Spruce winter tree covered with snow (22.8 m), 3D Shaker | `aurora_lake/assets/spruce_tall/` | aurora_lake | Paid, royalty free | See notes |
-| North Atlantic Winter Pack, Realistic, Cor-sys | `aurora_lake/assets/cabin/` | aurora_lake | Own licence: renders allowed, sharing files is not | See notes |
-| Ice 003, ambientCG | `aurora_lake/assets/ice_003/` | aurora_lake | CC0 | 4096 px. Plates repeat clearly: fine detail only |
-| Snow 02, Poly Haven | `aurora_lake/assets/snow_02/`, `campfire/assets/snow_02/` (4K), `assets/textures/` (2K) | all | CC0 | |
-| Snow010A, ambientCG | `aurora_lake/assets/snow_010a/`, `campfire/assets/snow_010a/` | campfire | CC0 | 2K |
-| [Snow](https://blendswap.com/blend/33826) (generator and material), wolfstudio | `aurora_lake/assets/Snow/Snow.blend` | aurora_lake (tests) | CC0 | See notes |
-| Photoscanned Rock 01-03, Joshua Whitney | `campfire/assets/` | campfire, aurora_lake | CC0 | 10,543-29,908 faces, 3072 px. Open underneath: sink them in |
-| Wood Log, Nik Kottmann | `campfire/assets/` | campfire | CC0 | 10,000 faces, 2048 px |
-| Burnt Log 01 | `campfire/assets/` | not used | | 4,274 faces, 2048 px |
-| Campfire, Dennis Hafemann | `campfire/assets/campfire_hafemann.blend` | campfire | BlenderKit Royalty Free | See `CAMPFIRE_LOG.md` |
-| Campfire 03 Loop VDB, CGHEVEN | `campfire/assets/fire_vdb/` | campfire | CC0 | 200 files. See `CAMPFIRE_LOG.md` |
-| fir_sapling_medium, namaqualand_stones_01, pine_bark, Poly Haven | `assets/` | fire, campfire | CC0 | Fir textures 1K, others 2K |
+- `blender/<scene>/assets/<name>/`: used by one scene
+- `blender/shared/assets/<name>/`: used by two or more scenes
+- `blender/scans/<name>/`: my own scans
+- `blender/assets/`: older common folder of Poly Haven files. `fire` and `campfire` read it. Add nothing new here.
 
-## Spruce, 3D Shaker
+## Rules
+
+1. Add a row as soon as an asset is taken into use. Write the real folder, and check that it exists.
+2. When a second scene needs an asset, **copy** it to `blender/shared/assets/`, change its place here,
+   and use the shared copy in the new scene. Do not keep a third copy.
+3. Never move, rename or delete a scene's own copy while that scene is being rendered. When all its
+   renders are finished, propose switching it to the shared copy, and ask before deleting anything.
+4. Never change original files. A changed version is made by the scene's script and stored in the
+   scene's `cache/`. If other scenes can use it, list it below as its own row.
+5. Write down what you learn: real size, triangles, grid names, broken materials, texture sizes that
+   fit in 6 GB, Blender version. The next session should not have to find it out again.
+6. Several sessions may use this file at the same time. Read it again just before you edit, change only
+   the rows you are working on, and never rewrite the whole file.
+7. `blender/.gitignore` keeps out `blender/shared/assets/`, `blender/scans/` and every scene's `assets/`. Keep it so.
+8. Licence "render only" means: use in videos is allowed, sharing the files is not.
+
+## Assets
+
+Status: `planned` = chosen, not checked on this computer. `ready` = files are in place and open.
+`rejected` = tried and not good enough: say why, so that nobody tries it again.
+
+Everything marked `ready` is on this computer and read by a scene's script. The facts were measured in Blender 5.3.1.
+
+| Name | What | Author, source | Licence | Folder | Used in | Status | Notes |
+|---|---|---|---|---|---|---|---|
+| `fire_vdb` | Looping campfire fire, VDB | [CGHEVEN](https://cgheven.com/assets/campfire-03-loop-vdb) | CC0 | `blender/campfire/assets/fire_vdb/` | campfire | ready | 200 files, 294 MB. Use grid `flames`; `density` is flat and useless. More in `CAMPFIRE_LOG.md` |
+| `campfire_hafemann` | Campfire: logs, embers, stones, simulation | [Dennis Hafemann](https://www.blendkit.com/asset-gallery-detail/a4cd61ad-b6eb-43fe-903d-68afa8583a6c/) | Royalty free, render only | `blender/campfire/assets/campfire_hafemann.blend` | campfire | ready | 58 MB, 14 packed 4096 px textures. Simulation is not baked. More in `CAMPFIRE_LOG.md` |
+| `wood_log` | Scanned log | [Nik Kottmann](https://www.blendkit.com/asset-gallery-detail/fed6fc4e-53ec-4fb2-b15b-5e37f8a2c6a8/) | CC0 | `blender/campfire/assets/Wood Log.blend` | campfire | ready | 10,000 faces, 2048 px |
+| `burnt_log_01` | Scanned burnt log | Not recorded | Not recorded: find out before use | `blender/campfire/assets/Burnt Log 01.blend` | | rejected | 4,274 faces, 2048 px. Hovered behind the pile and could not be seen |
+| `rock_01`-`rock_03` | Scanned rocks | Joshua Whitney: [01](https://www.blendkit.com/asset-gallery-detail/5eabc804-de1f-4992-9a23-aabe70d40da8/), [02](https://www.blendkit.com/asset-gallery-detail/573c0744-1a69-47b1-887b-0c1bab07ab34/), [03](https://www.blendkit.com/asset-gallery-detail/3b50e1e8-ed1b-402d-a2e9-84008f975990/) | CC0 | `blender/campfire/assets/Photoscanned Rock 0N.blend` | campfire, aurora_lake | ready | 10,543-29,908 faces, 3072 px. Open underneath: sink them in. aurora_lake reads the campfire's files. To do: rule 2 |
+| `snow_02` | Snow texture, 2 m wide | [Rob Tuytel, Poly Haven](https://polyhaven.com/a/snow_02) | CC0 | `blender/campfire/assets/snow_02/`, `blender/aurora_lake/assets/snow_02/` (4K), `blender/assets/textures/` (2K) | campfire, aurora_lake, fire | ready | Three copies. To do: rules 2 and 3 |
+| `snow_010a` | Snow texture | [ambientCG](https://ambientcg.com/a/Snow010A) | CC0 | `blender/campfire/assets/snow_010a/`, `blender/aurora_lake/assets/snow_010a/` | campfire, aurora_lake | ready | 2K. Fine grain on top of `snow_02`. Two copies. To do: rules 2 and 3 |
+| `snow_nodes` | "Snow": Geometry Nodes that put snow on objects, and a snow material | [BlendSwap 33826](https://blendswap.com/blend/33826), by wolfstudio | CC0 | `blender/aurora_lake/assets/Snow/Snow.blend` | aurora_lake (material only) | ready | Needs Blender 5.0+. Append the node group. Not an add-on. See below |
+| `spruce_tall` | Snowy spruce, 22.8 m | [3D Shaker](https://superhivemarket.com/products/tree---spruce-winter-tree-covered-with-snow-22) | Bought, render only | `blender/aurora_lake/assets/spruce_tall/` | aurora_lake | ready | Also useful for the campfire background and snowfall. See below |
+| `cabin` | North Atlantic Winter Pack, Realistic | [Cor-sys](https://cor-sys.itch.io/north-atlantic-winter) | Own licence, render only | `blender/aurora_lake/assets/cabin/` | aurora_lake | ready | Game model: only for small, distant use. See below |
+| `ice_003` | Lake ice texture | [ambientCG](https://ambientcg.com/view?id=Ice003) | CC0 | `blender/aurora_lake/assets/ice_003/` | aurora_lake | ready | 4096 px. Visible repeating plates: fine detail only, in two sizes and directions |
+| `pine_bark` | Bark texture | [Poly Haven](https://polyhaven.com/a/pine_bark) | CC0 | `blender/assets/textures/` | fire | ready | 2K |
+| `namaqualand_stones_01` | Stones | [Poly Haven](https://polyhaven.com/a/namaqualand_stones_01) | CC0 | `blender/assets/stones/` | fire | ready | 2K |
+| `fir_sapling_medium` | Small firs | [Poly Haven](https://polyhaven.com/a/fir_sapling_medium) | CC0 | `blender/assets/fir/` | fire, campfire | ready | 1K |
+| `real_snow` | Add-on "Real Snow" 1.3.2 | [Blender Extensions](https://extensions.blender.org/add-ons/real-snow/) | GPL | | | rejected | No longer supported by its author, does not support Blender 4.3 and newer. Use `snow_nodes` |
+| `fir_tree_01` | Fir trees | [Poly Haven](https://polyhaven.com/a/fir_tree_01) | CC0 | | | rejected | Long bare trunks, no snow: wrong for Lapland |
+
+## Shared parts made by us
+
+Materials, tree variations, snow caps and other things that more than one scene can use.
+
+| Name | What | File | Made from | Used in | Notes |
+|---|---|---|---|---|---|
+| `spruces` | Six tall (T1-T6) and two young (Y1, Y2) snowy spruces | `blender/aurora_lake/cache/trees/<name>.blend` | `spruce_tall`, material of `snow_nodes` | aurora_lake | Render only, like the bought tree. Make again with `aurora_lake/trees.py build`, about 5 s a tree. 21 million triangles together. With 1,945 far copies the scene fits in 6 GB at 3840x2160 |
+
+## What we have learned
+
+### `spruce_tall`
 
 - One file with two objects: `Spruce_winter_(22.5m)` with snow, 3,689,944 triangles, and `Spruce_(22.5m)` without
   snow, 1,828,602 triangles. Both are 22.6 m high and 8.2 x 7.9 m wide.
 - The mesh is in centimetres and the object has a scale of 0.01: keep the object's scale when copying the mesh.
 - Snow is real geometry with its own two materials (1.59 million faces), so it can be separated from the tree.
-- All materials work in Blender 5.3.1. Needles are cards with 1200 x 540 textures; bark is up to 4096 px and
-  1500 x 6266; snow is 1024 px.
+- All materials work. Needles are cards with 1200 x 540 textures; bark is up to 4096 px and 1500 x 6266; snow is
+  1024 px.
 - In the snow-free object some faces point to a material slot that does not exist. Blender uses the last slot.
 
-## Snow, generator and material
+### `snow_nodes`
 
 - Geometry Nodes group `Snow` with inputs Target (a collection), Seed, Height and Coverage. No scripts, no textures.
-  All nodes work in Blender 5.3.1.
 - It drops points straight down from above and keeps the first hit, so branches under other branches stay bare.
   Voxel size follows Height: a whole spruce is 3.2-3.8 million faces and takes 2-3 s.
-- On thin branches it makes round balls. Suited better to large surfaces, such as the ground, stones or a roof (not tried).
+- On thin branches it makes round balls, so `trees.py` grows its own snow and uses only the material. The group should
+  suit large surfaces better, such as stones or a roof (not tried).
 - The material `Snow` is procedural, neutral white, and sized for meshes in metres.
 
-## Cabin, North Atlantic Winter Pack
+### `cabin`
 
 - `GLB/Mid/SM_Cabin_Assembled_Realistic_Mid.glb`: 18,684 triangles, 2048 px textures. Metres. All materials work.
 - Logs, porch and door 4.9 x 7.2 m, 4.4 m high with the roof. The snowdrift reaches 7.1 x 8.4 m.
-- Open inside, with real glass. Only one small window on each long side, and none on the gable ends.
+- Open inside, with real glass. Only one small window on each long side, and none on the gable ends: `scene.py` adds
+  two larger ones to the end without a door.
 - The roof snow is a smooth slab with straight edges, and the drift has a visible angular outline.
