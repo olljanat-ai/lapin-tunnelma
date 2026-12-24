@@ -90,7 +90,9 @@ def grid(name, x0, x1, y0, y1, cell, height, material, lowest=-.04):
     z = height(x, y)
     i = np.arange(nx * ny).reshape(ny, nx)
     quads = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
-    quads = quads[(z.ravel()[quads] > lowest).all(1)]
+    corners = z.ravel()[quads]
+    # Squares that reach above the ice always stay, or a steep shoreline gets black holes.
+    quads = quads[(corners > lowest).all(1) | (corners > 0).any(1)]
     used, quads = np.unique(quads, return_inverse=True)
     points = np.stack([x, y, z], -1).reshape(-1, 3)[used].astype(np.float32)
     quads = quads.reshape(-1, 4).astype(np.int32)

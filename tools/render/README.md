@@ -6,14 +6,11 @@ Python 3 with numpy and scipy. On macOS use `gcc-14` from Homebrew or build in a
 | Program | Makes |
 |---|---|
 | `aurora.c` | `aurora_lake.mp4` |
-| `fire_classic.c` | `fire_classic.mp4` |
 | `fire_far.c` | `fire_far.mp4` |
 | `snowfall.c` | `snowfall.mp4` |
-| `candles.c` | `candles.mp4` |
 | `sound_fire.py` | `fire_crackle.wav` |
 | `sound_wind.py` | `wind.wav` |
 | `sound_snow.py` | `snow_hush.wav` |
-| `sound_candles.py` | `candle_room.wav` |
 
 ## Stills first
 

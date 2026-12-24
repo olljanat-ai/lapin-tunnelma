@@ -7,7 +7,7 @@ No ads, no tracking, no permissions, no network. MIT license.
 
 - Written without the Android SDK: the code was type-checked against hand-written stubs only.
   **It has never been compiled with Gradle or run on a device.** Your first job is to make it build.
-- Scenes ready: Revontulet (`aurora_lake`) and Tuli (`fire_far` campfire, `fire_classic` close-up).
+- Scenes ready: Revontulet (`aurora_lake`) and Tuli (`fire_far` campfire).
 - First prototypes, good enough to show but expected to be replaced: Lumisade and Kynttilät.
 - Scenes still to make are specified in `docs/SCENES.md`.
 

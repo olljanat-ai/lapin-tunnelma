@@ -150,6 +150,13 @@ def find(folder, view):
     return read(os.path.join(folder, max(files, key=lambda f: os.path.getmtime(os.path.join(folder, f)))))
 
 
+def smaller(parts, times):
+    """Exact area average, in linear light: each new pixel is the mean of a block of old ones."""
+    if times == 1:
+        return parts
+    return {k: v.reshape(v.shape[0] // times, times, v.shape[1] // times, times).mean((1, 3)) for k, v in parts.items()}
+
+
 def write(path, picture):
     data = (np.clip(picture, 0, 1) * 255 + .5).astype(np.uint8)
     # Written under another name first: a frame with the right name is always complete.
@@ -164,8 +171,8 @@ def write(path, picture):
 class Picture:
     """Everything that does not move is worked out once here."""
 
-    def __init__(self, folder):
-        a, b = find(folder, "A"), find(folder, "B")
+    def __init__(self, folder, shrink=1):
+        a, b = (smaller(find(folder, view), shrink) for view in "AB")
         self.height, self.width = height, width = layer(a, "alpha").shape
         self.f, self.horizon = FOCAL * width, HORIZON * height
         self.above = int(height * .25)  # rows of sky above the picture, for the reflection
@@ -311,16 +318,18 @@ def main():
         return args[args.index(name) + 1] if name in args else default
 
     preset, video = option("--preset", "still"), option("--video", None)
-    folder = os.path.join(here, "cache", "final" if preset == "tv4k" else preset)
+    # 'tv' (1920x1080) uses the final 3840x2160 landscape, scaled down.
+    folder = os.path.join(here, "cache", "final" if preset in ("tv", "tv4k") else preset)
+    shrink = 2 if preset == "tv" else 1
     begin = time.time()
     if not video:
         number, frame = option("--number", "test"), int(option("--frame", 300))
-        path = os.path.join(here, "review", f"still_{number}.png")
+        path = os.path.join(here, "review", option("--name", f"still_{number}") + ".png")
         if os.path.exists(path):
             raise SystemExit("ERROR: " + path + " exists already, choose a new number")
-        picture, colours = Picture(folder).draw(frame / (FULL * FPS), FULL, frame)
+        picture, colours = Picture(folder, shrink).draw(frame / (FULL * FPS), FULL, frame)
         write(path, picture)
-        zooms(picture, number)
+        zooms(picture, option("--name", number))
         print("light colours", dict(zip(GROUPS, np.round(colours, 4).tolist())))
         print(f"saved {path}, {time.time() - begin:.0f} s")
         return
@@ -343,7 +352,7 @@ def main():
     out = os.path.join(here, "out", video)
     os.makedirs(out, exist_ok=True)
     todo = [n for n in range(part, count, parts) if not os.path.exists(os.path.join(out, f"{n + 1:04d}.png"))][:limit]
-    scene = Picture(folder)
+    scene = Picture(folder, shrink)
     print(f"{os.cpu_count()} CPU threads, {len(todo)} frames to do, ready in {time.time() - begin:.1f} s")
     begin = time.time()
     for n in todo:

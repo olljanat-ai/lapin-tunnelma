@@ -6,7 +6,6 @@
     <string name="scene_fire">Tuli</string>
     <string name="scene_aurora">Revontulet</string>
     <string name="scene_snowfall">Lumisade</string>
-    <string name="scene_candles">Kynttilät</string>
 
     <string name="fire_far">Nuotio lumessa</string>
     <string name="fire_close">Lähikuva</string>
