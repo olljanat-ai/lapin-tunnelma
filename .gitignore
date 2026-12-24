@@ -15,6 +15,9 @@ local.properties
 *.keystore
 keystore.properties
 
+# Videos and sounds: kept in GitHub Releases, see docs/MEDIA.md
+app/src/main/res/raw/
+
 # Renderer output
 tools/render/out/
 *.ppm
