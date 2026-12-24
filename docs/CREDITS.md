@@ -19,4 +19,16 @@ The realistic campfire in `blender/campfire` (not in the app yet) uses these. Th
 | [Snow010A](https://ambientcg.com/a/Snow010A) (texture) | ambientCG | CC0 |
 | [fir_sapling_medium](https://polyhaven.com/a/fir_sapling_medium) (spruces) | Poly Haven | CC0 |
 
+The realistic lake in `blender/aurora_lake` (not in the app yet) uses these. The files are not in this repository.
+
+| Asset | Author | License |
+|---|---|---|
+| [Spruce winter tree covered with snow (22.8 m)](https://superhivemarket.com/products/tree---spruce-winter-tree-covered-with-snow-22) | 3D Shaker (Ján Morek), with Vitaly Ilin | Paid, royalty free |
+| [North Atlantic Winter Pack](https://cor-sys.itch.io/north-atlantic-winter) (cabin) | Cor-sys | Cor-sys Licensing Agreement |
+| [Ice 003](https://ambientcg.com/view?id=Ice003) (texture) | ambientCG | CC0 |
+| [snow_02](https://polyhaven.com/a/snow_02) (texture) | Rob Tuytel, Poly Haven | CC0 |
+| [Snow010A](https://ambientcg.com/a/Snow010A) (texture) | ambientCG | CC0 |
+| [Snow](https://blendswap.com/blend/33826) (material and generator) | wolfstudio | CC0 |
+| Photoscanned Rock 01-03 (shore stones, links above) | Joshua Whitney | CC0 |
+
 `gradlew` and `gradle/wrapper` come from Gradle (Apache License 2.0).
