@@ -1,0 +1,75 @@
+# Campfire log
+
+Realistic campfire in `blender/campfire`, meant to replace the `fire_far` video.
+
+**Current stage: 2, short video.** Accepted by the user so far: the asset plan (STOP 1) and the look of
+`still_14.png`, `still_15.png` and `still_16.png` (STOP 2). The user does not need close-up pictures any more.
+Snow 005 could not be downloaded; the user chose `snow_02` and `Snow010A` instead.
+The preview is one full loop: 201 frames, 6.7 s.
+
+## Machine
+
+Blender 5.3.1, RTX 4050 Laptop with 6 GB, OptiX works through `tools/win/blender.ps1`.
+`tools/cloud/modal_render.py` does not exist yet; it is needed for the comparison in stage 3.
+
+## Stage 2: short video (2026-12-24)
+
+- Eevee crashes Blender 5.3.1 as soon as it starts to render this scene, so `draft` is Cycles with 12 samples:
+  2 s a frame. `mobile` takes 19 s a frame, about 63 minutes for the loop.
+- `out/draft_01`, checked with `check_frames.py`: nothing missing; last to first 0.0039, ordinary steps 0.0029 on
+  average and 0.0070 at most; noise in the dark corners far below one brightness level.
+- The files hold only 3.35 s of fire, so the flames look almost the same again after 100 frames, although the loop
+  closes exactly only after 201. The new simulation in stage 3 must fix this.
+- `out/preview_01`: the `mobile` render. If it stops, run it again with `--preset mobile --frames 1-201 --out
+  blender/campfire/out/preview_01`; finished frames are skipped. Then check it and encode `review/preview_01.mp4`.
+
+## Stage 1: stills (2026-12-24)
+
+Current look: `review/still_14.png` (frame 95), `still_15.png` (20), `still_16.png` (150), `still_14_close.png`.
+Render them again with `scene.py --preset still --frames 95 20 150 --review --close`.
+The scene builds in about 15 s, and a `still` frame takes about 26 s. Frame lists use spaces, not commas.
+
+What worked:
+
+- Two copies of the fire, half a loop apart and turned differently: fuller, and hides the repetition.
+- `Standard` view transform. AgX gave the flames pink edges and a white core.
+- Volume space `WORLD`, so that the strength does not depend on the scale of the file.
+- Hidden lamps that follow the flames of each frame, with a softened falloff, in front of and above the logs.
+- Snow: height maps of both textures as real shape on an 8 mm mesh, relief 36 and 22 mm, tiles 2.3 and 2.0 m.
+
+Tried and rejected:
+
+- Snow from noise bumps only: the denoiser smeared it into brown sand. The mesh was also too coarse near the camera.
+- Snow relief of 60 and 35 mm (`still_13`): looks like a trampled field.
+- Glow in all the cracks of the charcoal (`still_03`): looks like lava.
+- Burnt Log 01: it hovered behind the pile and could not be seen, so it is not used.
+
+## Stage 0: assets (2026-12-24)
+
+Scripts: `inspect_assets.py` (numbers) and `preview_assets.py` (pictures in `out/assets/`).
+
+Fire, CGHEVEN Campfire 03 Loop:
+
+- 200 files, 000-199, none missing, 294 MB in total. Voxel size 12 units, flames about 66 x 70 x 80-110 voxels.
+- Grid `flames`: 0 to 1.4-2.5, median about 0.13, 99th percentile 0.77-1.06. Drive the fire from this.
+- Grid `density`: a flat 0.000998 almost everywhere, so it is useless as smoke. There is no temperature grid.
+- Simulated at 60 steps a second. At 30 fps, every second file gives natural speed: 100 frames, 3.33 s.
+  Playing every file gives half speed.
+- One step is missing at the loop point (199 to 0): the change there is 0.352, against about 0.19 for a normal
+  step. It needs a small volume blend.
+- Because the full loop has 201 steps, taking every second one passes through all of them in **201 frames
+  (6.7 s)** at natural speed. `scene.py` does this; only the missing step is a blend.
+
+Hafemann campfire (`campfire_hafemann.blend`, 58 MB, 14 packed 4096 px textures):
+
+- `Logs`: 62,632 faces, 8 real pieces, 0.48 m wide, 0.31 m high. Good charred shapes. The built-in glow is
+  pink, even and cut at a fixed height, so it must be replaced.
+- `Stones`: 8,960 faces, 14 separate blocks of 19-23 cm. They form a tight, tidy wall.
+- `Ground Pieces`: 23,604 faces, 190 coals. `Ground`: 337 faces.
+- Simulation for stage 3: domain 1 x 1 x 4 m, resolution 64, noise x2, frames 1-250. The bake is not included.
+
+Added by the user later: three Photoscanned Rocks (10,543-29,908 faces, 3072 px), Wood Log (10,000 faces,
+2048 px) and Burnt Log 01 (4,274 faces, 2048 px). The rocks are open underneath, so they must be sunk in.
+
+Already on disk from Poly Haven (CC0), in `blender/assets`: `snow_02`, `pine_bark`, `namaqualand_stones_01`
+and `fir_sapling_medium`.
