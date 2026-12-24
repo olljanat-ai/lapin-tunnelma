@@ -452,7 +452,13 @@ if SIMULATED:  # made by flames.py around these logs; the grid starts at the cor
             blend = vdb.FloatGrid()
             blend.copyFromArray(mixed.astype(np.float32), tolerance=1e-4)
             blend.name, blend.transform, blend.gridClass = "flame", new_grid.transform, new_grid.gridClass
-            vdb.write(path, [blend])
+            # Another Blender may want the same file, so it must appear complete.
+            part = path.replace(".vdb", f"_{os.getpid()}.vdb")
+            vdb.write(part, [blend])
+            try:
+                os.replace(part, path)
+            except PermissionError:  # Windows: the other one has just made it and is reading it
+                os.remove(part)
         return path
 
     LOOP = args.loop or LOOP
@@ -998,10 +1004,11 @@ bpy.data.objects.remove(bpy.context.object)
 spark_mesh.materials.append(m)
 rng = random.Random(31)
 sparks = []
-for i in range(max(1, round(26 * LOOP / 201))):  # as many at a time whatever the length of the loop
+SLOW = 1 / 0.6 if args.loop else 1  # sparks rise as slowly as the flames of flames_slow
+for i in range(max(1, round(26 * LOOP / 201 / SLOW))):  # as many at a time whatever the length of the loop
     obj = link(bpy.data.objects.new(f"spark{i:02d}", spark_mesh))
     obj.visible_diffuse = obj.visible_glossy = obj.visible_shadow = False
-    sparks.append((obj, rng.uniform(0, LOOP), rng.uniform(35, 75), rng.uniform(0, 6.28), 0.17 * math.sqrt(rng.random()),
+    sparks.append((obj, rng.uniform(0, LOOP), rng.uniform(35, 75) * SLOW, rng.uniform(0, 6.28), 0.17 * math.sqrt(rng.random()),
                    rng.uniform(0.4, 1.3), rng.uniform(0.0011, 0.0021), rng.uniform(0, 100)))
 
 
@@ -1026,15 +1033,42 @@ def move_sparks(frame):
                             @ Matrix.Diagonal((now[1], now[1], max(way.length / 2, now[1]), 1)))
 
 
+known_light = {}
+
+
+def light_at(frame):
+    """The light of a simulated fire in one frame: place and strength of its three layers."""
+    if args.loop:
+        frame = (frame - 1) % args.loop + 1
+    if frame not in known_light:
+        layers = fire_layers(frame, *FIRES[0])
+        # The light follows how much flame there is, but less strongly than the simulation says.
+        total = sum(a for _, a in layers) or 1.0
+        known_light[frame] = [(place, a / total * 1.8 * AVERAGE * (total / 20000) ** 0.6) for place, a in layers]
+    return known_light[frame]
+
+
+def calm_light(frame):
+    """Average over about half a second, or the light on the snow changes too fast. The loop stays seamless."""
+    near = range(-2 * CALM, 2 * CALM + 1) if args.loop else (0,)
+    weights = [math.exp(-0.5 * (k / CALM) ** 2) for k in near]
+    result = []
+    for level in zip(*(light_at(frame + k) for k in near)):
+        amount = sum(w * a for w, (_, a) in zip(weights, level))
+        place = sum((p * (w * a) for w, (p, a) in zip(weights, level)), Vector()) / amount if amount else level[0][0]
+        result.append((place, amount / sum(weights)))
+    return result
+
+
+CALM = 6  # frames
+
+
 def set_fire(frame):
     move_sparks(frame)
     for volume, (_, shift) in zip(volumes, FIRES):
         volume.filepath = fire_file(frame, shift)
     if SIMULATED:
-        layers = fire_layers(frame, *FIRES[0])
-        # The light follows how much flame there is, but less strongly than the simulation says.
-        total = sum(a for _, a in layers) or 1.0
-        layers = [(place, a / total * 1.8 * AVERAGE * (total / 20000) ** 0.6) for place, a in layers]
+        layers = calm_light(frame)
     else:
         pairs = zip(*(fire_layers(frame, matrix, shift) for matrix, shift in FIRES))
         layers = [((a * wa + b * wb) / (wa + wb), (wa + wb) / 2) for (a, wa), (b, wb) in pairs]

@@ -25,6 +25,7 @@ p.add_argument("--fuel", type=float, default=1.0)
 p.add_argument("--burn", type=float, default=0.60)
 p.add_argument("--heat", type=float, default=2.4)
 p.add_argument("--swirl", type=float, default=0.45)
+p.add_argument("--speed", type=float, default=1.0, help="0.6 is slow motion: the same fire at 60 %% of its speed")
 args = p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 folder = os.path.join(here, "cache", args.name)
 if os.path.isdir(os.path.join(folder, "data")):
@@ -46,6 +47,7 @@ d = modifier.domain_settings
 d.domain_type, d.resolution_max = "GAS", args.res
 d.use_adaptive_timesteps, d.cfl_condition = True, 3.0
 d.timesteps_min, d.timesteps_max = 1, 4
+d.time_scale = args.speed
 d.alpha, d.beta, d.vorticity = 0.3, args.heat, args.swirl
 d.burning_rate, d.flame_smoke, d.flame_vorticity = args.burn, 0.2, 0.9
 d.flame_max_temp, d.flame_ignition = 2.8, 1.3
@@ -100,7 +102,7 @@ def flow(place, size, fuel, period):
     f.flow_type, f.flow_behavior, f.surface_distance = "FIRE", "INFLOW", 0.5
     curve = f.driver_add("fuel_amount")
     a, b = rng.uniform(0, 6.28), rng.uniform(0, 6.28)
-    slow, fast = 1 / period, 1 / (period * 0.37)
+    slow, fast = args.speed / period, args.speed / (period * 0.37)
     if args.loop:  # whole numbers of waves, so that the fuel is the same again after the loop
         slow, fast = (max(1, round(w * args.loop / math.tau)) * math.tau / args.loop for w in (slow, fast))
     curve.driver.expression = (f"max(0, {fuel:.3f} * (0.60 + 0.55 * sin(frame * {slow:.7f} + {a:.2f})"

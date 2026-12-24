@@ -2,8 +2,15 @@
 
 Realistic campfire in `blender/campfire`, meant to replace the `fire_far` video.
 
-**Current stage: `review/preview_05.mp4`, the 30 s loop at 1280x720, is in the app as `fire_far.mp4` (`media-v4`). The user tries it
-on the TV before the final 1920x1080 render.** `review/preview_01.mp4` looked artificial and was not accepted. Accepted by the user so far: the asset plan (STOP 1) and the look of
+**Current stage: `review/preview_05.mp4`, the 30 s loop at 1280x720, is in the app as `fire_far.mp4` (`media-v4`). The user: much
+better, but the fire moves too fast and the light changes too fast. The next render is the final one, in 4K on Google Cloud
+(`CLOUD_RENDER.md`), without a new preview.** Changed for it:
+
+- `flames_slow`: the same command as `flames_30s` with `--speed 0.6` (time scale of the simulation, and slower fuel). In
+  `preview_05` flames rose 2.1-2.3 m/s (`check_speed.py`).
+- `calm_light` in `scene.py`: the lamps follow the average of about half a second (`CALM`). Sparks rise at 0.6 of their speed.
+
+`review/preview_01.mp4` looked artificial and was not accepted. Accepted by the user so far: the asset plan (STOP 1) and the look of
 `still_14.png`, `still_15.png` and `still_16.png` (STOP 2). The user does not need close-up pictures any more.
 Snow 005 could not be downloaded; the user chose `snow_02` and `Snow010A` instead.
 Previews 01-04 are one loop of the old fire: 201 frames, 6.7 s.

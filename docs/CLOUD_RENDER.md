@@ -68,10 +68,10 @@ $to = 'gs://my-private-bucket-name/assets/blender'
 gcloud storage rsync -r blender/campfire/assets "$to/campfire/assets"
 gcloud storage rsync -r blender/shared/assets/spruces "$to/shared/assets/spruces"
 gcloud storage cp blender/campfire/cache/firewood.blend "$to/campfire/cache/"
-gcloud storage rsync -r blender/campfire/cache/flames_30s/data "$to/campfire/cache/flames_30s/data"
+gcloud storage rsync -r blender/campfire/cache/flames_slow/data "$to/campfire/cache/flames_slow/data"
 ```
 
-`flames_30s` must be complete (960 frames) first.
+`flames_slow` must be complete (960 frames) first. It is the slower fire: the user found `flames_30s` too fast on the TV.
 
 ## Render
 

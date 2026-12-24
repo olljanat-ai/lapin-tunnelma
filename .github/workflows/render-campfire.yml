@@ -18,7 +18,7 @@ on:
       fire:
         description: Flame simulation, a folder in blender/campfire/cache
         required: true
-        default: flames_30s
+        default: flames_slow
       machine:
         description: g4-standard-48 is RTX PRO 6000, g2-standard-16 is the slower L4
         type: choice
