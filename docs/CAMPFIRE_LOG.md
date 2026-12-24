@@ -2,7 +2,7 @@
 
 Realistic campfire in `blender/campfire`, meant to replace the `fire_far` video.
 
-**Current stage: the fix below; its STOP A is accepted, and the firewood waits at STOP B2.** `review/preview_01.mp4` looked artificial and was not accepted. Accepted by the user so far: the asset plan (STOP 1) and the look of
+**Current stage: the fix below; its STOP A is accepted, and its STOP B2 too. The new pile waits for the user's view.** `review/preview_01.mp4` looked artificial and was not accepted. Accepted by the user so far: the asset plan (STOP 1) and the look of
 `still_14.png`, `still_15.png` and `still_16.png` (STOP 2). The user does not need close-up pictures any more.
 Snow 005 could not be downloaded; the user chose `snow_02` and `Snow010A` instead.
 The preview is one full loop: 201 frames, 6.7 s.
@@ -14,8 +14,22 @@ and the wood. So there is no `place.py`, no new forest and no snowfall camera. *
 `review/fix_11.png`.** There are no reference photos yet. The user asked for a video preview before the wood in the fire is
 changed: `review/preview_04.mp4`. The wood in the fire and the flames are still the old ones.
 
-After `preview_04` the user said to go on with the wood. **Waiting at STOP B2 for their view of `review/wood_04.png`,
-`wood_04_left.png` and `wood_04_right.png`:** ten pieces alone, in soft daylight.
+After `preview_04` the user said to go on with the wood. **STOP B2: the user accepted the ten pieces of `review/wood_04.png`**
+(commit a1f1b46). Next is step 4, new flames.
+
+The user's answer to `fix_16`: much better, but too polished; the real world is raw, unexpected and full of mistakes.
+**`review/fix_18.png` waits for their view:** snow trodden in three places (`STOOD`), dirt and blown ash on it, kicked lumps,
+litter (`make_litter`: splinters, bark, charcoal, twigs, a stick for poking the fire), and `like_a_camera`: glow, darker
+corners and grain, added to every whole picture after rendering, but not with `--part`.
+Rejected: `fix_17` (edges of overlapping prints added up to spikes; the stick looked like a spear).
+
+- `pile.py` drops the pieces one at a time in a physics simulation (30 s) and writes `pile.json`, which `scene.py` reads.
+  Order: `firewood.py`, `pile.py`, `scene.py`. Pieces enlarged evenly by 1.15. Each is a compound of convex parts.
+- Rejected: all pieces falling at once (they overlapped and were thrown away); a fresh split piece in the middle of the flames
+  (`fix_13`); strong glow on the wood (`fix_12`, like lava).
+- Coals: some dark, in whole patches. Pale bark flakes are now scorched (`wood_05`). `Wood Log` and Hafemann's logs are not
+  used any more, only his coals.
+- `--light bare` hides the flames, for judging the wood.
 
 - `firewood.py` makes them in 23 s, with the pictures (`--only 2 5 8` for a few). Saved to `cache/firewood.blend`, about 816,000
   faces together. Each is remeshed at 1.3 mm, and its colours are stored in the points, so there are no textures.

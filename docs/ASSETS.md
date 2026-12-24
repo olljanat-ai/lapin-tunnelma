@@ -57,6 +57,7 @@ Everything marked `ready` is on this computer and read by a scene's script. The 
 | `pine_bark` | Bark texture | [Poly Haven](https://polyhaven.com/a/pine_bark) | CC0 | `blender/assets/textures/` | fire | ready | 2K |
 | `namaqualand_stones_01` | Stones | [Poly Haven](https://polyhaven.com/a/namaqualand_stones_01) | CC0 | `blender/assets/stones/` | fire | ready | 2K |
 | `fir_sapling_medium` | Small firs | [Poly Haven](https://polyhaven.com/a/fir_sapling_medium) | CC0 | `blender/assets/fir/` | fire, campfire | ready | 1K |
+| `hare` | "RABBIT - Realistic 3D Model (DEMO FREE)", to become a mountain hare | [WildMesh 3D](https://sketchfab.com/3d-models/rabbit-realistic-3d-model-demo-free-d70284ea0d7644988bdcd327c3ffb59a) | CC BY-NC 4.0: credit, **no commercial use** | `blender/forest_hare/assets/hare/` | forest_hare | planned | Not downloaded yet. Will be changed: fur, colour, shape, movement. Never commit it. More in `HARE_LOG.md` |
 | `real_snow` | Add-on "Real Snow" 1.3.2 | [Blender Extensions](https://extensions.blender.org/add-ons/real-snow/) | GPL | | | rejected | No longer supported by its author, does not support Blender 4.3 and newer. Use `snow_nodes` |
 | `fir_tree_01` | Fir trees | [Poly Haven](https://polyhaven.com/a/fir_tree_01) | CC0 | | | rejected | Long bare trunks, no snow: wrong for Lapland |
 

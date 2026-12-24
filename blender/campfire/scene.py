@@ -9,6 +9,7 @@ Frames are written as 0001.png and so on; frames that already exist are skipped.
 """
 import argparse
 import glob
+import json
 import math
 import os
 import random
@@ -20,7 +21,6 @@ import bpy
 import numpy as np
 import openvdb as vdb
 from mathutils import Matrix, Vector, noise
-from mathutils.bvhtree import BVHTree
 
 here = os.path.dirname(os.path.abspath(__file__))
 assets = os.path.join(here, "assets")
@@ -40,9 +40,12 @@ p.add_argument("--frames", nargs="+", default=["1"], help="such as 1-10, or 1 40
 p.add_argument("--out", default=os.path.join(here, "out", "frames"))
 p.add_argument("--review", action="store_true")
 p.add_argument("--close", action="store_true")
-p.add_argument("--light", nargs="+", choices=("fire", "night", "side"), default=["fire"],
-               help="night and side show the snow without the fire: blue night only, or one low warm lamp as well. "
+p.add_argument("--light", nargs="+", choices=("fire", "bare", "night", "side"), default=["fire"],
+               help="bare is the fire with its flames hidden, for judging the wood. night and side show the snow "
+                    "without the fire: blue night only, or one low warm lamp as well. "
                     "Several make one picture each, only with --review")
+p.add_argument("--fire", default="old", help="folder in cache/ made by flames.py, or old for the CGHEVEN fire")
+p.add_argument("--flame", type=float, default=190.0, help="brightness of simulated flames")
 p.add_argument("--samples", type=int, help="instead of the preset's own number")
 p.add_argument("--part", type=float, nargs=4, metavar=("X0", "X1", "Y0", "Y1"), help="render only this part, 0-1, y from below")
 args = p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
@@ -156,15 +159,6 @@ def mesh_points(mesh):
     return co.reshape(-1, 3)
 
 
-def bvh_of(objects):
-    verts, faces = [], []
-    for o in objects:
-        base = len(verts)
-        verts += [o.matrix_world @ v.co for v in o.data.vertices]
-        faces += [[base + i for i in f.vertices] for f in o.data.polygons]
-    return BVHTree.FromPolygons(verts, faces)
-
-
 # --- Ground ---------------------------------------------------------------------------------------
 
 def hashed(i, j, seed):
@@ -249,29 +243,54 @@ def snow_detail(x, y):
 
 
 # Someone has walked between the spare firewood, the fire and the forest. Start, end, sideways bend, number of steps.
-WALKS = [((1.75, -1.75), (0.98, -0.50), 0.12, 4), ((-1.05, 0.85), (-2.9, 6.2), -0.35, 10)]
+WALKS = [((1.75, -1.75), (0.98, -0.50), 0.12, 4), ((-1.05, 0.85), (-2.9, 6.2), -0.35, 10),
+         ((-0.62, -2.45), (-0.30, -1.05), 0.05, 4)]
 
 
 def footprints(x, y):
     """Boot marks: sole and heel pressed down, a crumbled edge, and a little snow pushed up around them."""
-    z, rng = np.zeros_like(x), random.Random(8)
+    z, rims, rng = np.zeros_like(x), np.zeros_like(x), random.Random(8)
     ragged = 0.30 * field(x * 14, y * 14, 51) + 0.16 * field(x * 45, y * 45, 55)
+    prints = []
     for (ax, ay), (bx, by), bend, count in WALKS:
         heading = math.atan2(by - ay, bx - ax)
         c, s = math.cos(heading), math.sin(heading)
         for i in range(count):
             t = (i + rng.uniform(-0.12, 0.12)) / (count - 1)
             side = bend * math.sin(math.pi * t) + (0.10 if i % 2 else -0.10) + rng.uniform(-0.03, 0.03)
-            px, py, turn = ax + (bx - ax) * t - s * side, ay + (by - ay) * t + c * side, heading + rng.uniform(-0.2, 0.2)
-            near = np.nonzero((np.abs(x - px) < 0.35) & (np.abs(y - py) < 0.35))
-            dx, dy = x[near] - px, y[near] - py
-            along, across = dx * math.cos(turn) + dy * math.sin(turn), dy * math.cos(turn) - dx * math.sin(turn)
-            sole = np.hypot((along - 0.045) / 0.115, across / 0.056)
-            heel = np.hypot((along + 0.095) / 0.060, across / 0.044)
-            edge = np.minimum(sole, heel) + ragged[near]
-            depth = rng.uniform(0.045, 0.065)
-            z[near] += 0.014 * np.exp(-((edge - 1.45) / 0.28) ** 2) - depth * step(1.30, 0.80, edge)
-    return z
+            prints.append((ax + (bx - ax) * t - s * side, ay + (by - ay) * t + c * side, heading + rng.uniform(-0.2, 0.2),
+                           rng.uniform(0.045, 0.065)))
+    # Where people have stood and turned around, prints lie on top of each other.
+    for mx, my, wide, count in STOOD:
+        for _ in range(count):
+            px, py = rng.gauss(mx, wide), rng.gauss(my, wide * 0.8)
+            towards = math.atan2(-py, -px) if rng.random() < 0.6 else rng.uniform(0, 6.28)
+            prints.append((px, py, towards + rng.gauss(0, 0.5), rng.uniform(0.020, 0.055)))
+    for px, py, turn, depth in prints:
+        near = np.nonzero((np.abs(x - px) < 0.35) & (np.abs(y - py) < 0.35))
+        dx, dy = x[near] - px, y[near] - py
+        slide = rng.choice((1.0, 1.0, 1.35))  # some feet have slipped
+        along, across = (dx * math.cos(turn) + dy * math.sin(turn)) / slide, dy * math.cos(turn) - dx * math.sin(turn)
+        sole = np.hypot((along - 0.038) / 0.096, across / 0.047)
+        heel = np.hypot((along + 0.080) / 0.050, across / 0.037)
+        edge = np.minimum(sole, heel) + ragged[near]
+        pressed = step(1.30, 0.80, edge)
+        tread = 0.004 * np.sin(along * 2 * math.pi / 0.026) * pressed
+        rims[near] = np.maximum(rims[near] * (1 - pressed), 0.013 * np.exp(-((edge - 1.45) / 0.28) ** 2))
+        z[near] = np.minimum(z[near], -depth * pressed + tread)
+    # Trodden snow is packed lower as a whole, and crumbly between the prints.
+    used = trodden(x, y)
+    crumbs = 0.030 * field(x * 13, y * 13, 61) + 0.018 * field(x * 41, y * 41, 65)
+    return np.minimum(z, -0.022 * used) + rims * (1 - 0.4 * used) + crumbs * used
+
+
+# Middle, spread and number of prints: by the woodpile, in front on the right, and a few on the left.
+STOOD = [(1.12, 0.10, 0.17, 15), (0.80, -1.05, 0.22, 17), (-1.15, -0.35, 0.16, 7)]
+
+
+def trodden(x, y):
+    """How used the snow is, from 0 to 1."""
+    return np.clip(sum(np.exp(-((x - a) ** 2 + (y - b) ** 2) / (2 * (1.5 * w) ** 2)) for a, b, w, _ in STOOD), 0, 1)
 
 
 def make_ground(cell=0.006):
@@ -296,6 +315,7 @@ def make_ground(cell=0.006):
     mesh.update(calc_edges=True)
     mesh.shade_smooth()
     mesh.attributes.new("snow", "FLOAT", "POINT").data.foreach_set("value", k.astype(np.float32).ravel())
+    mesh.attributes.new("trodden", "FLOAT", "POINT").data.foreach_set("value", trodden(x, y).astype(np.float32).ravel())
     print("ground points", nx * ny)
     return link(bpy.data.objects.new("ground", mesh))
 
@@ -308,8 +328,14 @@ def snow_shader(n, pos, flat):
         clean = n.smooth(n.math("ADD", n.attribute("snow"), uneven), 0.45, 1.0)
         color = n.mix(clean, (0.34, 0.32, 0.30, 1), color)
         rough = n.linear(clean, 0, 1, 0.35, 0.8)
-        # Specks of soot and bark, fewer further out.
+        # Dirty where people have stood, and grey ash that the wind has carried to the left.
         away = n.vec("LENGTH", n.vec("MULTIPLY", pos, (1, 1, 0)))
+        dirt = n.math("MULTIPLY", n.attribute("trodden"), n.smooth(n.noise(pos, 7, 6, 0.7), 0.36, 0.66))
+        color = n.mix(n.math("MULTIPLY", dirt, 0.55), color, (0.40, 0.36, 0.32, 1))
+        blown = n.vec("LENGTH", n.vec("MULTIPLY", n.vec("SUBTRACT", pos, (-0.65, -0.35, 0)), (0.62, 1, 0)))
+        fallen = n.math("MULTIPLY", n.inverse(n.smooth(blown, 0.35, 1.05)), n.smooth(n.noise(pos, 5, 7, 0.75), 0.42, 0.68))
+        color = n.mix(n.math("MULTIPLY", fallen, 0.55), color, (0.30, 0.29, 0.29, 1))
+        # Specks of soot and bark, fewer further out.
         speck = n.math("GREATER_THAN", n.noise(pos, 130, 2, 0.5), n.linear(away, 0.8, 1.7, 0.69, 0.80))
         color = n.mix(n.math("MULTIPLY", speck, 0.75), color, (0.05, 0.04, 0.035, 1))
     grain = n.math("ADD", n.noise(pos, 120, 4, 0.7), n.math("MULTIPLY", n.noise(pos, 380, 2, 0.6), 0.5))
@@ -389,16 +415,33 @@ FIRES = [(fire_place(0.0, 0.0, -0.045, FIRE_TURN, 1.08), 0),
          (fire_place(0.05, 0.05, -0.05, math.radians(75), 0.92), 100)]
 
 
+SIMULATED = args.fire != "old"
+if SIMULATED:  # made by flames.py around these logs; the grid starts at the corner of its box
+    def fire_file(frame, shift=0):
+        return os.path.join(here, "cache", args.fire, "data", f"fluid_data_{frame:04d}.vdb")
+
+    FIRES = [(Matrix.Translation((-0.575, -0.5, -0.02)), 0)]
+
+
 def fire_layers(frame, fire_matrix, shift):
     """Position and strength of the light from low, middle and high flames."""
-    g = vdb.read(fire_file(frame, shift), "flames")
-    data = np.zeros((128, 128, 128), dtype=np.float32)
+    g = vdb.read(fire_file(frame, shift), "flame" if SIMULATED else "flames")
+    top = g.evalActiveVoxelBoundingBox()[1]
+    data = np.zeros([max(k + 1, 1) for k in top] if SIMULATED else (128, 128, 128), dtype=np.float32)
     g.copyToArray(data)
     data = np.clip(data, 0, 1.2) ** 1.5
     result = []
-    for low, high in ((0, 26), (26, 44), (44, 128)):
+    levels = ((0, 26), (26, 44), (44, 128))
+    if SIMULATED:
+        cell = g.transform.voxelSize()[2]
+        levels = ((0, int(0.24 / cell)), (int(0.24 / cell), int(0.42 / cell)), (int(0.42 / cell), data.shape[2]))
+        data *= (cell / 0.0088) ** 3
+    for low, high in levels:
         part = data[:, :, low:high]
-        amount = float(part.sum())
+        amount = max(float(part.sum()), 1e-3) if part.size else 1e-3
+        if amount <= 1e-3:
+            result.append((Vector((0, 0, 0.3)), 0.0))
+            continue
         middle = [float((part.sum(axis=tuple(k for k in range(3) if k != axis)) * np.arange(part.shape[axis])).sum() / amount)
                   for axis in range(3)]
         middle[2] += low
@@ -408,59 +451,38 @@ def fire_layers(frame, fire_matrix, shift):
 
 # --- Logs -----------------------------------------------------------------------------------------
 
-def burnt_wood(name, color, normal, char_by_nature, grain=(1, 1, 1)):
-    """A photographed log, charred and glowing where the fire is."""
-    m, n, out = new_material(name)
+def add_glow(material):
+    """Embers in the birch wood: only in deep cracks and on undersides close to the heat, and only in places."""
+    n = Nodes(material.node_tree)
+    body = next(x for x in material.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
     world = n.position()
-    local = n.add("ShaderNodeTexCoord").outputs["Object"]
-    base = n.image(color, color=True)
-    wobble = n.math("MULTIPLY", n.math("SUBTRACT", n.noise(world, 12, 6, 0.65), 0.5), 0.28)
-    reach = n.math("ADD", n.vec("LENGTH", n.vec("MULTIPLY", n.vec("SUBTRACT", world, (0, 0, 0.12)), (1.0, 1.0, 0.75))), wobble)
-    char = n.inverse(n.smooth(reach, 0.24, 0.38))
-    scorch = n.inverse(n.smooth(reach, 0.28, 0.62))
-    fine = n.noise(world, 170, 6, 0.7)
-    if char_by_nature:
-        base = n.mix(0.35, base, (0.008, 0.007, 0.006, 1))
-    else:
-        base = n.mix(0.62, base, (0.050, 0.032, 0.020, 1))  # old, weathered wood instead of fresh
-        base = n.mix(n.math("MULTIPLY", scorch, 0.9), base, (0.022, 0.013, 0.008, 1))
-        black = n.mix(n.smooth(fine, 0.45, 0.75), (0.007, 0.006, 0.006, 1), (0.045, 0.042, 0.040, 1))
-        base = n.mix(char, base, black)
-    # Charcoal splits into small blocks; the fire is seen in the gaps.
-    warp = n.add("ShaderNodeTexNoise", {"Vector": local, "Scale": 22.0, "Detail": 4.0}).outputs["Color"]
-    # Longer along the wood than across it, with small blocks in places, so that it does not look like dry mud.
-    cells = n.vec("MULTIPLY", n.vec("ADD", local, n.vec("MULTIPLY", warp, (0.05, 0.05, 0.05))), grain)
-    crack = n.add("ShaderNodeTexVoronoi", {"Vector": cells, "Scale": 62.0}, feature="DISTANCE_TO_EDGE").outputs["Distance"]
-    small = n.add("ShaderNodeTexVoronoi", {"Vector": cells, "Scale": 150.0}, feature="DISTANCE_TO_EDGE").outputs["Distance"]
-    crack = n.math("MINIMUM", crack, n.math("ADD", small, n.math("MULTIPLY", n.smooth(n.noise(local, 16, 3), 0.42, 0.58), 0.3)))
-    open_crack = n.math("MULTIPLY", n.inverse(n.smooth(crack, 0.0, 0.13)), n.math("MULTIPLY", char, 0.4 if char_by_nature else 1.0))
-    base = n.mix(open_crack, base, (0.002, 0.002, 0.002, 1))
-    ash = n.math("MULTIPLY", n.inverse(n.smooth(reach, 0.10, 0.27)), n.smooth(n.noise(world, 30, 7, 0.72), 0.52, 0.66))
-    base = n.mix(n.math("MULTIPLY", ash, 0.55), base, (0.27, 0.255, 0.245, 1))
-    # Glow: in cracks and on undersides, only in the hottest patches.
-    low = n.inverse(n.smooth(n.add("ShaderNodeSeparateXYZ", {0: world}).outputs["Z"], 0.05, 0.22))
-    hot = n.inverse(n.smooth(reach, 0.10, 0.30))
-    patch = n.smooth(n.noise(world, 14, 5, 0.65), 0.44, 0.66)
-    under = n.inverse(n.smooth(n.up(), -0.7, 0.2))
-    # Cracks glow only here and there, and mostly low down; an even net of them looks like lava.
-    here_and_there = n.math("MULTIPLY", n.smooth(n.noise(world, 27, 4, 0.6), 0.48, 0.66), n.linear(low, 0, 1, 0.25, 1.0))
-    in_crack = n.math("MULTIPLY", n.inverse(n.smooth(crack, 0.0, 0.045)), n.math("MULTIPLY", n.smooth(fine, 0.38, 0.66), here_and_there))
-    face = n.math("MULTIPLY", n.math("MULTIPLY", under, low), n.smooth(fine, 0.40, 0.72))
-    glow = n.math("MULTIPLY", n.math("MULTIPLY", hot, patch), n.math("ADD", n.math("MULTIPLY", in_crack, 0.8), n.math("MULTIPLY", face, 0.7)))
-    glow_color = n.add("ShaderNodeBlackbody", {0: n.linear(glow, 0, 0.8, 1000, 1450)}).outputs[0]
-    inputs = {"Base Color": base, "Roughness": 0.85, "Specular IOR Level": 0.2,
-              "Emission Color": glow_color, "Emission Strength": n.math("MULTIPLY", glow, 5.0)}
-    bump_height = n.math("SUBTRACT", n.math("MULTIPLY", fine, 0.25), open_crack)
-    bump = {"Height": bump_height, "Strength": 0.8, "Distance": 0.005}
-    if normal:
-        bump["Normal"] = n.add("ShaderNodeNormalMap", {"Color": n.image(normal), "Strength": 1.0}).outputs[0]
-    inputs["Normal"] = n.add("ShaderNodeBump", bump).outputs[0]
-    n.put(n.add("ShaderNodeBsdfPrincipled", inputs).outputs[0], out.inputs[0])
-    return m
+    reach = n.math("ADD", n.vec("LENGTH", n.vec("SUBTRACT", world, (0, 0, 0.08))),
+                   n.math("MULTIPLY", n.math("SUBTRACT", n.noise(world, 9, 4), 0.5), 0.3))
+    hot = n.math("MULTIPLY", n.inverse(n.smooth(reach, 0.10, 0.34)), n.attribute("wood_char"))
+    patch = n.math("MULTIPLY", n.smooth(n.noise(world, 19, 5, 0.65), 0.47, 0.70), n.smooth(n.noise(world, 210, 4, 0.7), 0.40, 0.62))
+    under = n.math("MULTIPLY", n.inverse(n.smooth(n.up(), -0.8, 0.0)), n.smooth(n.noise(world, 120, 5, 0.7), 0.42, 0.70))
+    glow = n.math("MULTIPLY", n.math("MULTIPLY", hot, patch),
+                  n.math("ADD", n.smooth(n.attribute("wood_crack"), 0.55, 1.0), n.math("MULTIPLY", under, 0.5)))
+    n.put(n.add("ShaderNodeBlackbody", {0: n.linear(glow, 0, 1, 1000, 1400)}).outputs[0], body.inputs["Emission Color"])
+    n.put(n.math("MULTIPLY", glow, 3.0), body.inputs["Emission Strength"])
 
 
-pile, coal_source = append(os.path.join(assets, "campfire_hafemann.blend"), ["Logs", "Ground Pieces"])
-wood_log, = append(os.path.join(assets, "Wood Log.blend"), ["Wood Log (Photoscanned)"])
+# The pieces come from firewood.py, and their places from the physics simulation in pile.py.
+with bpy.data.libraries.load(os.path.join(here, "cache", "firewood.blend"), link=False) as (src, dst):
+    dst.meshes = src.meshes
+with open(os.path.join(here, "pile.json")) as f:
+    places = json.load(f)
+add_glow(dst.meshes[0].materials[0])
+fallen = {}  # pieces that are not in the fire
+for mesh in dst.meshes:
+    number = int(mesh.name[9:11])
+    if str(number) not in places:
+        fallen[number] = mesh
+        continue
+    obj = link(bpy.data.objects.new("burning", mesh))
+    obj.matrix_world = Matrix(places[str(number)])
+
+coal_source, = append(os.path.join(assets, "campfire_hafemann.blend"), ["Ground Pieces"])
 
 
 def take(source, material, name):
@@ -473,55 +495,6 @@ def take(source, material, name):
 
 
 image = bpy.data.images
-pile_mesh = take(pile, burnt_wood("pile", image["Logs Color.jpg"], image["Logs Normal.jpg"], True), "pile")
-wood_image = next(x for x in image if x.name.startswith("poly_0_MoY"))
-wood_mesh = take(wood_log, burnt_wood("firewood", wood_image, None, False, (1, 0.45, 1)), "firewood")
-
-logs = []
-obj = link(bpy.data.objects.new("pile", pile_mesh))
-obj.matrix_world = Matrix.Translation((0, 0, 0.0)) @ Matrix.Rotation(math.radians(8), 4, "Z") @ Matrix.Scale(1.32, 4) @ Matrix.Translation((0, 0, 0.05))
-logs.append(obj)
-
-
-ground_tree = BVHTree.FromObject(ground, bpy.context.evaluated_depsgraph_get())
-
-
-def lay_log(mesh, axis, length, middle, heading, roll, tilts=(0,)):
-    """Drop a log on what is below it. Of the given tilts, keep the one where both ends rest best."""
-    co = mesh_points(mesh)
-    centre = Vector(((co.max(0) + co.min(0)) / 2).tolist())
-    scale = length / float(np.ptp(co, axis=0)[axis])
-    to_x = {0: Matrix.Identity(4), 1: Matrix.Rotation(math.radians(-90), 4, "Z"), 2: Matrix.Rotation(math.radians(90), 4, "Y")}[axis]
-    below = [bvh_of(logs), ground_tree]
-    best = None
-    for tilt in tilts:
-        turn = (Matrix.Rotation(math.radians(heading), 4, "Z") @ Matrix.Rotation(math.radians(-tilt), 4, "Y")
-                @ Matrix.Rotation(math.radians(roll), 4, "X") @ to_x @ Matrix.Scale(scale, 4) @ Matrix.Translation(-centre))
-        start = Matrix.Translation((middle[0], middle[1], 1.2)) @ turn
-        points = co[::3] @ np.array(start.to_3x3()).T + np.array(start.translation)
-        along = Vector((math.cos(math.radians(heading)), math.sin(math.radians(heading)), 0))
-        gaps, sides = [], []
-        for q in points:
-            hits = [tree.ray_cast(Vector(q.tolist()), Vector((0, 0, -1)))[3] for tree in below]
-            hits = [d for d in hits if d is not None]
-            if hits:
-                gaps.append(min(hits))
-                sides.append((q[0] - middle[0]) * along.x + (q[1] - middle[1]) * along.y)
-        gaps, sides = np.array(gaps), np.array(sides)
-        drop = gaps.min()
-        rest = (gaps[sides < -0.15 * length].min() - drop) + (gaps[sides > 0.15 * length].min() - drop)
-        if best is None or rest < best[0]:
-            best = (rest, Matrix.Translation((0, 0, -drop - 0.006)) @ start, tilt)
-    print(f"log at {middle}: tilt {best[2]}, looser end {best[0] * 1000:.0f} mm above its support")
-    obj = link(bpy.data.objects.new("log", mesh))
-    obj.matrix_world = best[1]
-    logs.append(obj)
-    return obj
-
-
-lean = range(-40, 41, 2)
-lay_log(wood_mesh, 1, 0.50, (-0.30, -0.02), 12, 0, lean)
-lay_log(wood_mesh, 1, 0.44, (0.30, -0.10), 160, 180, lean)
 
 
 def dust_with_snow(material, low, high, amount):
@@ -555,6 +528,16 @@ stack.matrix_world = (Matrix.Translation((*STACK, ground_height(*STACK) - 0.11))
                       @ Matrix.Scale(STACK_SIZE, 4)
                       @ Matrix.Translation((-float(middle[0]), -float(middle[1]), -float(np.percentile(co[:, 2], 2)))))
 spare = [stack]
+# Two pieces have rolled off: one long ago, with snow on it, and one just now.
+for number, x, y, turn, tilt in ((10, 0.93, 0.92, 62, 4), (11, 1.52, -0.02, -14, -5)):
+    co = mesh_points(fallen[number])
+    here_ = np.array([[x]]), np.array([[y]])
+    obj = link(bpy.data.objects.new("rolled", fallen[number]))
+    obj.matrix_world = (Matrix.Translation((x, y, float((ground_height(*here_) + snow_detail(*here_))[0, 0]) - 0.022))
+                        @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Rotation(math.radians(tilt), 4, "Y")
+                        @ Matrix.Translation((-float(co[:, 0].mean()), -float(co[:, 1].mean()), -float(np.percentile(co[:, 2], 1)))))
+    if number == 10:
+        spare.append(obj)
 
 
 # --- Embers and ash -------------------------------------------------------------------------------
@@ -604,7 +587,9 @@ fine = n.noise(world, 95, 7, 0.7)
 up = n.up()
 low = n.inverse(n.smooth(up, -0.2, 0.85))
 glow = n.math("MULTIPLY", heat, n.math("MULTIPLY", n.smooth(n.math("ADD", n.math("MULTIPLY", fine, 0.8), n.math("MULTIPLY", low, 0.4)), 0.42, 0.85),
-                                       n.math("ADD", n.math("MULTIPLY", one, 0.9), 0.2)))
+                                       n.math("ADD", n.math("MULTIPLY", n.smooth(one, 0.25, 1.0), 1.05), 0.05)))
+# Whole patches have gone dark, so that the bed is not one red carpet.
+glow = n.math("MULTIPLY", glow, n.linear(n.smooth(n.noise(world, 11, 3), 0.40, 0.58), 0, 1, 0.12, 1.0))
 ash = n.math("MULTIPLY", n.smooth(up, 0.1, 0.8), n.smooth(n.noise(world, 42, 6, 0.7), 0.42, 0.62))
 color = n.mix(0.5, n.image(image["Ground Pieces Color.jpg"], color=True), (0.010, 0.009, 0.008, 1))
 color = n.mix(n.math("MULTIPLY", ash, 0.8), color, (0.30, 0.285, 0.27, 1))
@@ -741,37 +726,154 @@ bpy.context.view_layer.update()
 add_snow_caps(spare, "log_snow", 0.8, density=150000.0, thick=0.008, voxel=0.0035)
 
 
+# --- Litter: what people leave around a fire ---------------------------------------------------------
+
+def make_litter():
+    """Bark, splinters, charcoal and twigs as one mesh, with colours in the points, and lumps of kicked snow as another."""
+    rng = np.random.default_rng(77)
+    sets = {"litter": ([], [], []), "clods": ([], [], [])}
+
+    def put(kind, xy, high, faces, color):
+        """Points are given as a place and a height above the surface there."""
+        points, all_faces, colors = sets[kind]
+        base = sum(len(q) for q in points)
+        points.append(np.column_stack([xy, high]))
+        all_faces.extend([[i + base for i in f] for f in faces])
+        colors.append(np.tile([*color, 1.0], (len(xy), 1)))
+
+    def somewhere(kind):
+        """Litter lies in groups: by the fire, where people stood, and where the wood was split."""
+        if kind == "fire":
+            a, r = rng.uniform(0, 6.283), 0.72 + abs(rng.normal(0, 0.24))
+            return np.array([r * math.cos(a), r * math.sin(a)])
+        if kind == "wood":
+            return np.array([rng.normal(1.28, 0.24), rng.normal(0.22, 0.17)])
+        a, b, w, _ = STOOD[rng.choice(3, p=(0.35, 0.45, 0.2))]
+        return np.array([rng.normal(a, w * 1.5), rng.normal(b, w * 1.4)])
+
+    def chip(xy, long, wide, thick, color):
+        turn, lift, roll = rng.uniform(0, 6.283), rng.normal(0, 0.16), rng.normal(0, 0.3)
+        box = np.array([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], float)
+        box[:, :2] *= rng.uniform(0.45, 1.1, (8, 2))
+        box = box * (long / 2, wide / 2, thick)
+        flat = np.stack([box[:, 0] * math.cos(turn) - box[:, 1] * math.sin(turn), box[:, 0] * math.sin(turn) + box[:, 1] * math.cos(turn)], 1)
+        put("litter", xy + flat, box[:, 2] + box[:, 0] * lift + box[:, 1] * roll + 0.001,
+            [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], color)
+
+    def stick(line, high, radius, color, tip=None):
+        """A tube along the points of a line."""
+        line, high = np.asarray(line, float), np.asarray(high, float)
+        way = np.gradient(line, axis=0)
+        side = np.stack([-way[:, 1], way[:, 0]], 1) / np.maximum(np.linalg.norm(way, axis=1), 1e-6)[:, None]
+        count, ring = len(line), 7
+        a = np.arange(ring) / ring * 2 * math.pi
+        thick = np.asarray(radius) * np.linspace(0.8, 1, count) * rng.uniform(0.85, 1.15, count)
+        xy = (line[:, None] + side[:, None] * (np.cos(a)[None, :, None] * thick[:, None, None])).reshape(-1, 2)
+        up = (high[:, None] + thick[:, None] * (np.sin(a)[None] + 0.6)).ravel()
+        faces = [[i * ring + k, i * ring + (k + 1) % ring, (i + 1) * ring + (k + 1) % ring, (i + 1) * ring + k]
+                 for i in range(count - 1) for k in range(ring)] + [list(range(ring))[::-1], [(count - 1) * ring + k for k in range(ring)]]
+        put("litter", xy, up, faces, color)
+        if tip is not None:
+            sets["litter"][2][-1][:int(count * 0.22) * ring, :3] = tip
+
+    pale, bark, white, black = (0.42, 0.30, 0.19), (0.075, 0.048, 0.032), (0.50, 0.46, 0.41), (0.010, 0.009, 0.008)
+    for _ in range(170):  # splinters and chips from splitting the wood
+        chip(somewhere("wood" if rng.random() < 0.7 else "people"), rng.uniform(0.012, 0.070), rng.uniform(0.003, 0.013), 0.003, np.array(pale) * rng.uniform(0.6, 1.2))
+    for _ in range(190):  # bark
+        chip(somewhere(rng.choice(["wood", "people", "fire"])), rng.uniform(0.008, 0.045), rng.uniform(0.006, 0.026), 0.003,
+             np.array(white if rng.random() < 0.3 else bark) * rng.uniform(0.6, 1.3))
+    for _ in range(420):  # charcoal that has jumped out
+        size = 0.003 + 0.016 * rng.random() ** 2.5
+        chip(somewhere("fire" if rng.random() < 0.85 else "people"), size, size * 0.8, size * 0.5, black)
+    for _ in range(75):  # twigs and needles
+        place, turn, long = somewhere(rng.choice(["people", "fire", "wood"])), rng.uniform(0, 6.283), 0.03 + 0.17 * rng.random() ** 2
+        t = np.linspace(-0.5, 0.5, 7)
+        bend = rng.normal(0, 0.25) * t ** 2 + rng.normal(0, 0.02, 7)
+        c, s = math.cos(turn), math.sin(turn)
+        stick(place + long * np.stack([t * c - bend * s, t * s + bend * c], 1), np.abs(rng.normal(0, 0.003)) + 0 * t, rng.uniform(0.0009, 0.0028), bark)
+    # The stick for poking the fire: its burnt end rests on a stone, the other end lies in the snow.
+    t = np.linspace(0, 1, 26)[:, None]
+    line = np.array([-0.47, -0.40]) * (1 - t) + np.array([-1.04, -0.86]) * t + np.stack([0.02 * np.sin(t[:, 0] * 9), 0.045 * np.sin(t[:, 0] * 5)], 1)
+    poker = (line, 0.0125)
+
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
+    ball = bpy.context.object.data
+    bpy.data.objects.remove(bpy.context.object)
+    round_, ball_faces = mesh_points(ball), [list(f.vertices) for f in ball.polygons]
+    for _ in range(230):  # kicked snow, mostly small
+        place, size = somewhere("people" if rng.random() < 0.75 else "fire"), 0.005 + 0.034 * rng.random() ** 3
+        if np.hypot(*place) < 0.98:
+            continue
+        q = round_ * (0.75 + 0.9 * field(round_[:, 0] * 1.5 + round_[:, 2] + rng.uniform(0, 99), round_[:, 1] * 1.5 - round_[:, 2], 71, 3))[:, None]
+        q = q * size * (1, rng.uniform(0.6, 1.1), rng.uniform(0.5, 0.8))
+        put("clods", place + q[:, :2], q[:, 2] + size * 0.3, ball_faces, (1, 1, 1))
+
+    def surface(xy):
+        a, b = xy[:, 0], xy[:, 1]
+        return ground_height(a, b) + snow_detail(a, b) * melted(a, b)
+
+    # Its height is a straight line in the air, so take the surface away again below.
+    line, thick = poker
+    straight = np.linspace(0.165, float(surface(line[-1:])[0]) - 0.012, len(line))
+    straight += 0.012 * np.sin(np.linspace(0, 8, len(line))) + 0.010 * np.sin(np.linspace(0, 3.1, len(line)))  # a crooked branch
+    stick(line, straight - surface(line), thick, (0.10, 0.068, 0.045), tip=black)
+    m, n, out = new_material("litter")
+    pos = n.position()
+    tint = n.add("ShaderNodeAttribute", attribute_name="tint").outputs["Color"]
+    n.put(n.add("ShaderNodeBsdfPrincipled", {
+        "Base Color": n.mix(n.math("MULTIPLY", n.noise(pos, 260, 4, 0.7), 0.7), tint, (0.02, 0.014, 0.010, 1)), "Roughness": 0.8,
+        "Normal": n.add("ShaderNodeBump", {"Height": n.noise(pos, 420, 3), "Strength": 0.6, "Distance": 0.002}).outputs[0]}).outputs[0], out.inputs[0])
+    for name, material in (("litter", m), ("clods", snow_material)):
+        points, faces, colors = np.concatenate(sets[name][0]), sets[name][1], np.concatenate(sets[name][2])
+        points[:, 2] += surface(points[:, :2])
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(points.tolist(), [], faces)
+        mesh.attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", colors.astype(np.float32).ravel())
+        mesh.materials.append(material)
+        if name == "clods":
+            mesh.shade_smooth()
+        link(bpy.data.objects.new(name, mesh))
+
+
+make_litter()
+
+
 # --- Forest and sky -------------------------------------------------------------------------------
 
-firs = [o.data for o in append(os.path.join(shared, "fir", "fir.blend"), [f"fir_sapling_medium_{c}_LOD0" for c in "abc"])]
-for material in {x for mesh in firs for x in mesh.materials}:
-    n = Nodes(material.node_tree)
-    out = next(x for x in material.node_tree.nodes if x.type == "OUTPUT_MATERIAL" and x.is_active_output)
-    old = out.inputs["Surface"].links[0].from_socket
-    rough = n.math("MULTIPLY", n.math("SUBTRACT", n.noise(n.position(), 9, 4, 0.6), 0.5), 0.8)
-    cover = n.math("MULTIPLY", n.smooth(n.math("ADD", n.up(), rough), 0.25, 0.75), 0.75)
-    white = n.add("ShaderNodeBsdfPrincipled", {"Base Color": (0.70, 0.76, 0.85, 1), "Roughness": 0.8})
-    n.put(n.add("ShaderNodeMixShader", {0: cover, 1: old, 2: white.outputs[0]}).outputs[0], out.inputs["Surface"])
+# The snowy spruces of the snowfall scene, 22.5 m high at size 1. Their files hold the mesh of one tree each.
+spruces = {}
+for name in ("N6", "T2", "T4", "Y1", "Y2"):
+    with bpy.data.libraries.load(os.path.join(os.path.dirname(here), "shared", "assets", "spruces", name + ".blend"), link=False) as (src, dst):
+        dst.objects = src.objects
+    spruces[name] = [o.data for o in dst.objects]
 rng = random.Random(23)
 trees = []
 
 
-def plant(x, y, scale):
-    if any(math.hypot(x - a, y - b) < 1.5 * scale + 0.4 for a, b in trees):
+def plant(name, x, y, size, apart=0.0):
+    if any(math.hypot(x - a, y - b) < apart for a, b in trees):
         return
     trees.append((x, y))
-    obj = link(bpy.data.objects.new("fir", rng.choice(firs)))
-    obj.location = (x, y, ground_height(x, y) - 0.15)
-    obj.rotation_euler = (rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), rng.uniform(0, 6.28))
-    obj.scale = (scale * 0.8, scale * 0.8, scale * rng.uniform(1.0, 1.25))
+    lean = 0.10 if rng.random() < 0.12 else 0.025  # some lean clearly
+    wide = size * rng.uniform(0.95, 1.3)
+    matrix = (Matrix.Translation((x, y, float(ground_height(x, y)) - rng.uniform(0.2, 0.5))) @ Matrix.Rotation(rng.gauss(0, lean), 4, "X")
+              @ Matrix.Rotation(rng.gauss(0, lean), 4, "Y") @ Matrix.Rotation(rng.uniform(0, 6.28), 4, "Z")
+              @ Matrix.Diagonal((wide, wide, size, 1)))
+    for mesh in spruces[name]:
+        link(bpy.data.objects.new("spruce", mesh)).matrix_world = matrix
 
 
-for _ in range(26):  # nearer trees frame the picture on both sides
-    y = rng.uniform(8, 15)
-    plant(rng.choice((-1, 1)) * rng.uniform(0.27, 0.62) * (y + 4.3), y, rng.uniform(0.40, 0.72))
-for _ in range(170):  # the edge of the forest further away
-    y = rng.uniform(20, 42)
-    plant(rng.uniform(-0.6, 0.6) * (y + 5), y, rng.uniform(0.38, 0.72))
+for tree in (("N6", -5.9, 8.3, 0.42), ("N6", 7.0, 9.6, 0.46), ("Y1", -3.6, 9.8, 0.17), ("T4", -4.6, 14.0, 0.36), ("Y2", 3.9, 11.2, 0.13),
+             ("T2", 5.0, 15.5, 0.34), ("Y2", -7.4, 13.0, 0.30), ("Y1", 2.4, 16.5, 0.20), ("Y2", -1.7, 17.5, 0.12)):
+    plant(*tree)
+for _ in range(420):  # the forest: trees of every size, with gaps
+    y = 18 + 30 * rng.random() ** 0.8
+    x = rng.uniform(-0.62, 0.62) * (y + 6)
+    if field(x / 5, y / 6, 91) < -0.12:
+        continue
+    small = rng.random() < 0.3
+    plant(rng.choice(("Y1", "Y2") if small else ("N6", "T2", "T4", "T4")), x, y, rng.uniform(0.08, 0.2) if small else rng.uniform(0.17, 0.36), 1.5)
+print("trees", len(trees))
 
 sky = scene.world or bpy.data.worlds.new("night")
 scene.world = sky
@@ -806,10 +908,17 @@ for i in range(110):
 # --- Flames ---------------------------------------------------------------------------------------
 
 m, n, out = new_material("flames")
-heat = n.attribute("flames")
+heat = n.attribute("flame" if SIMULATED else "flames")
 color = n.add("ShaderNodeBlackbody", {0: n.linear(n.math("POWER", n.math("MINIMUM", heat, 1.2), 0.6), 0.1, 1.05, 1080, 1900)}).outputs[0]
-body = n.math("POWER", n.smooth(heat, 0.04, 1.1), 1.25)
-n.put(n.add("ShaderNodeEmission", {"Color": color, "Strength": n.math("MULTIPLY", body, 60.0)}).outputs[0], out.inputs["Volume"])
+body, strength = n.math("POWER", n.smooth(heat, 0.04, 1.1), 1.25), 60.0
+if SIMULATED:  # thin, torn sheets: fine noise breaks the smooth edges, and only the hot part shines
+    torn = n.math("MULTIPLY", n.math("SUBTRACT", n.noise(n.vec("MULTIPLY", n.position(), (1, 1, 0.45)), 34, 4, 0.6), 0.5), 0.45)
+    heat = n.math("ADD", heat, n.math("MULTIPLY", torn, n.smooth(heat, 0.02, 0.4)))
+    body, strength = n.math("POWER", n.smooth(heat, 0.16, 1.5), 1.5), args.flame
+    # Red, orange and pale yellow, with hardly any blue: in front of blue snow a little of it turns flames pink.
+    color = n.mix(n.smooth(heat, 0.12, 0.70), (1.0, 0.11, 0.004, 1), (1.0, 0.27, 0.022, 1))
+    color = n.mix(n.smooth(heat, 0.65, 1.6), color, (1.0, 0.50, 0.12, 1))
+n.put(n.add("ShaderNodeEmission", {"Color": color, "Strength": n.math("MULTIPLY", body, strength)}).outputs[0], out.inputs["Volume"])
 m.cycles.volume_interpolation = "CUBIC"
 volumes = []
 for matrix, shift in FIRES:
@@ -884,8 +993,14 @@ def set_fire(frame):
     move_sparks(frame)
     for volume, (_, shift) in zip(volumes, FIRES):
         volume.filepath = fire_file(frame, shift)
-    pairs = zip(*(fire_layers(frame, matrix, shift) for matrix, shift in FIRES))
-    layers = [((a * wa + b * wb) / (wa + wb), (wa + wb) / 2) for (a, wa), (b, wb) in pairs]
+    if SIMULATED:
+        layers = fire_layers(frame, *FIRES[0])
+        # The light follows how much flame there is, but less strongly than the simulation says.
+        total = sum(a for _, a in layers) or 1.0
+        layers = [(place, a / total * 1.8 * AVERAGE * (total / 20000) ** 0.6) for place, a in layers]
+    else:
+        pairs = zip(*(fire_layers(frame, matrix, shift) for matrix, shift in FIRES))
+        layers = [((a * wa + b * wb) / (wa + wb), (wa + wb) / 2) for (a, wa), (b, wb) in pairs]
     print("fire amounts", [round(a) for _, a in layers], "total", round(sum(a for _, a in layers)))
     # Real flames wrap around the logs. Lamps inside the pile would be shut in, so they sit in front and above.
     for lamp, (place, amount), shift, share in zip(lamps, layers, ((0, -0.26, 0.10), (0, -0.10, 0.20), (0, 0, 0.12)), (0.3, 1.1, 1.6)):
@@ -904,8 +1019,10 @@ def set_light(light):
     """After set_fire, which decides which sparks are seen."""
     side_lamp.hide_render = light != "side"
     for obj in scene.objects:
-        if obj.name.startswith(("flames", "firelight", "coal", "pile")) or obj in logs[:3]:
+        if obj.name.startswith("flames"):
             obj.hide_render = light != "fire"
+        elif obj.name.startswith(("firelight", "coal", "burning")):
+            obj.hide_render = light not in ("fire", "bare")
         elif obj.name.startswith("spark") and light != "fire":
             obj.hide_render = True
 
@@ -975,6 +1092,35 @@ else:
     folder = os.path.abspath(args.out)
     os.makedirs(folder, exist_ok=True)
     jobs = [(frame, os.path.join(folder, f"{frame:04d}.png"), args.close, args.light[0]) for frame in frames]
+
+
+def like_a_camera(path, frame):
+    """What a real camera adds at night: glow around the fire, darker corners and uneven grain."""
+    picture = bpy.data.images.load(path)
+    w, h = picture.size
+    data = np.empty(w * h * picture.channels, np.float32)
+    picture.pixels.foreach_get(data)
+    a = data.reshape(h, w, -1)
+    c = a[:, :, :3]
+    c = np.where(c < 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    fx, fy = np.meshgrid(np.fft.rfftfreq(w), np.fft.fftfreq(h))
+    bright = np.fft.rfft2(np.maximum(c - 0.25, 0), axes=(0, 1))
+    for wide, amount in ((0.004, 0.10), (0.018, 0.07), (0.075, 0.07)):  # part of the width
+        c = c + amount * np.maximum(np.fft.irfft2(bright * np.exp(-2 * (math.pi * wide * w) ** 2 * (fx ** 2 + fy ** 2))[:, :, None], (h, w), axes=(0, 1)), 0)
+    x, y = np.meshgrid(np.linspace(-1, 1, w), np.linspace(-1, 1, h))
+    c = c * (1 - 0.22 * np.clip((x ** 2 + 0.6 * y ** 2) / 1.6, 0, 1) ** 1.5)[:, :, None]
+    c = np.where(c < 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055)
+    rng = np.random.default_rng(frame)
+    soft = rng.normal(0, 1, (h, w, 4))
+    soft = (soft + np.roll(soft, 1, 0) + np.roll(soft, 1, 1) + np.roll(soft, (1, 1), (0, 1))) / 2
+    grain = 0.75 * soft[:, :, 3:] + 0.5 * soft[:, :, :3]
+    c = c + 0.013 * grain * (1 - 0.7 * np.clip(c, 0, 1))
+    a[:, :, :3] = np.clip(c, 0, 1)
+    picture.pixels.foreach_set(a.ravel())
+    picture.save()
+    bpy.data.images.remove(picture)
+
+
 for frame, path, close, light in jobs:
     if os.path.exists(path):
         print("exists", path)
@@ -988,4 +1134,6 @@ for frame, path, close, light in jobs:
     scene.render.filepath = path
     start = time.time()
     bpy.ops.render.render(write_still=True)
+    if not args.part:
+        like_a_camera(path, frame)
     print(f"Frame {frame}: {time.time() - start:.1f} s")

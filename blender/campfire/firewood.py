@@ -37,6 +37,9 @@ PIECES = [
     (1, 1.45, 0, (0.25, 1.00), -0.20, (60, 0.10), 5, [(1.0, 0.24)], 0.16, 1),              # split, half charred
     (0, 1.45, 1, (0.09, 0.80), 0.25, None, 160, [(0.5, 0.60)], 0.34, 2),                   # charcoal
     (1, 1.35, 1, (0.30, 0.95), 0.00, (90, 0.00), 40, [(0.5, 0.60)], 0.32, 2),              # charcoal, split
+    # Not burnt: these have rolled off the woodpile. pile.py and flames.py do not use them.
+    (1, 1.75, 0, (0.04, 1.00), 0.08, None, 80, [], 0, 0),
+    (0, 1.85, 1, (0.00, 0.60), 0.00, (75, 0.06), 35, [], 0, 0),
 ]
 
 p = argparse.ArgumentParser()
@@ -430,7 +433,8 @@ def curl(place, out, bark, rng, seed):
     i = np.arange(nx * ns).reshape(ns, nx)
     faces = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     burnt = np.clip(s * 1.1 + 0.9 * noise(q, 3, seed + 2, 3), 0, 1)
-    outer = mix(np.tile(np.maximum(bark, 0.12), (len(u), 1)), (0.10, 0.05, 0.025), step(0.0, 0.6, burnt))
+    # Loose bark is always scorched: white flakes look stuck on.
+    outer = mix(np.tile(bark * np.array([0.30, 0.20, 0.13]), (len(u), 1)), (0.05, 0.026, 0.014), step(0.0, 0.5, burnt))
     streaks = 1 + 1.2 * noise(np.stack([u * 2 + seed, s * 22, 0 * u], 1), 1, seed + 3, 3)
     inner = mix(np.array([0.19, 0.105, 0.055]) * streaks[:, None], (0.02, 0.011, 0.007), step(0.15, 0.75, burnt))
     outer, inner = (mix(c, (0.008, 0.007, 0.006), step(0.6, 0.95, burnt)) for c in (outer, inner))
