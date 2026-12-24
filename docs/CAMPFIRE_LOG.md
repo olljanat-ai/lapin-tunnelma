@@ -15,10 +15,24 @@ and the wood. So there is no `place.py`, no new forest and no snowfall camera. *
 changed: `review/preview_04.mp4`. The wood in the fire and the flames are still the old ones.
 
 After `preview_04` the user said to go on with the wood. **STOP B2: the user accepted the ten pieces of `review/wood_04.png`**
-(commit a1f1b46). Next is step 4, new flames.
+(commit a1f1b46).
 
 The user's answer to `fix_16`: much better, but too polished; the real world is raw, unexpected and full of mistakes.
-**`review/fix_18.png` waits for their view:** snow trodden in three places (`STOOD`), dirt and blown ash on it, kicked lumps,
+To `fix_18`: "better but go further". **STOP C: the user accepted `review/fix_27.png`** (`fix_28.png` is another moment of it).
+**STOP D: `review/motion_01.mp4` waits for their view**: frames 28-60 of `flames_01` at 1280x720 and 24 samples, played six
+times, with a jump at each repeat. 12-18 s a frame. The grain makes it 7.7 Mbit/s at CRF 19, against 1.6 for `preview_04`.
+Several sessions share the graphics card: `blender/tools/wait_gpu.py` waits until it is free.
+
+- `flames.py`: new simulation around the real logs, fuel only from charred places and the coal bed. `flames_01` (`--res 144
+  --frames 60 --heat 1.9 --burn 0.75 --swirl 0.55 --fuel 0.9`): 414 s on the CPU while the GPU was rendering, 328 MB.
+  `flames_t1` is a test at 96. Render with `scene.py --fire flames_01`; frames 30-60 are settled. It does not loop yet.
+- Flame colours are set by hand, almost without blue: blackbody colours turned salmon pink against the blue snow (`fix_20`-`22`).
+  Light and flames far too strong in `fix_19`.
+- Snowy spruces N6, T2, T4, Y1, Y2 instead of the firs. The scene now takes about 52 s to build.
+- Two pieces have rolled off the woodpile (10 and 11 in `firewood.py`), and boot prints lead from the camera to the fire.
+- Sparks still follow the old 201-frame loop.
+
+In `fix_18`: snow trodden in three places (`STOOD`), dirt and blown ash on it, kicked lumps,
 litter (`make_litter`: splinters, bark, charcoal, twigs, a stick for poking the fire), and `like_a_camera`: glow, darker
 corners and grain, added to every whole picture after rendering, but not with `--part`.
 Rejected: `fix_17` (edges of overlapping prints added up to spikes; the stick looked like a spear).
