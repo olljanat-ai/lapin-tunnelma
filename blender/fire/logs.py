@@ -1,5 +1,6 @@
 """The firewood, shared by the simulation and the render. Units are metres, the fire is at the origin."""
 import math
+import random
 
 import bpy
 import numpy as np
@@ -15,12 +16,23 @@ LOGS = [
 ]
 
 
-def log_mesh(index, rings=220, around=128):
-    """A log along +X. Attributes: bark (1 on the round side), endcut (1 on the sawn ends)."""
+BARK_TILES = 3.4  # bark texture repeats per metre, used by the shader too
+
+
+def log_mesh(index, rings=220, around=128, bark_relief=None):
+    """A log along +X. Attributes: bark (1 where bark is left), endcut (1 on the sawn ends).
+
+    bark_relief is the bark height texture as a 2D array from 0 to 1. Without it the bark is only rough.
+    """
     start, end, radius, split, roll, seed = LOGS[index]
     a, b = Vector(start), Vector(end)
     length = (b - a).length
     offset = Vector((seed * 17.3, seed * 5.1, seed * 9.7))
+    rng = random.Random(seed)
+    knots = [(rng.uniform(0.12, 0.88) * length, rng.uniform(0, 2 * math.pi), rng.uniform(0.006, 0.013),
+              rng.uniform(0.016, 0.028)) for _ in range(4)]
+    # A whole number of bark tiles around the log, so that the texture has no seam.
+    circumference = max(1, round(2 * math.pi * radius * BARK_TILES)) / BARK_TILES
     verts, bark, endcut = [], [], []
     cap = 14
 
@@ -29,7 +41,10 @@ def log_mesh(index, rings=220, around=128):
         bend = noise.noise(Vector((x * 2.2, 0, 0)) + offset) * 0.012
         bend_z = noise.noise(Vector((x * 2.2, 7, 0)) + offset) * 0.012
         c, s = math.cos(angle), math.sin(angle)
-        r = radius * (1 + 0.10 * noise.noise(Vector((x * 3, c * 0.9, s * 0.9)) + offset))
+        r = radius * (1.04 - 0.08 * x / length + 0.13 * noise.noise(Vector((x * 3, c * 0.9, s * 0.9)) + offset))
+        for knot_x, knot_angle, tall, wide in knots:
+            around_knot = radius * ((angle - knot_angle + math.pi) % (2 * math.pi) - math.pi)
+            r += tall * math.exp(-((x - knot_x) ** 2 + around_knot ** 2) / wide ** 2)
         is_bark = 1.0
         if split:
             # A split face: cut the circle with a plane, and roughen it with long splinters.
@@ -44,8 +59,19 @@ def log_mesh(index, rings=220, around=128):
                 r = max(flat, radius * 0.18) + splinter
                 is_bark = 0.0
         if is_bark:
-            ridge = noise.fractal(Vector((x * 14, c * 2.6, s * 2.6)) + offset, 0.8, 2.0, 5)
-            r += 0.0042 * ridge
+            # Bark has broken off near the ends and in patches, and leaves a step down to bare wood.
+            edge = min(x, length - x)
+            ragged = noise.noise(Vector((c * 2.5, s * 2.5, 11 + (x > length / 2) * 5)) + offset)
+            patch = noise.fractal(Vector((x * 6, c * 1.3, s * 1.3)) + offset * 1.7, 0.9, 2.0, 4)
+            if edge < 0.016 + 0.045 * ragged or patch > 0.42:
+                is_bark = 0.0
+                r -= 0.0055
+            else:
+                r += 0.003 * noise.fractal(Vector((x * 14, c * 2.6, s * 2.6)) + offset, 0.8, 2.0, 5)
+                if bark_relief is not None:
+                    tall, wide = bark_relief.shape
+                    u = angle / (2 * math.pi) * circumference * BARK_TILES
+                    r += 0.010 * (bark_relief[int(x * BARK_TILES * tall) % tall, int(u * wide) % wide] - 0.5)
         r *= scale
         return (x, r * c + bend, r * s + bend_z), is_bark
 
@@ -80,7 +106,6 @@ def log_mesh(index, rings=220, around=128):
         mesh.attributes.new(name, "FLOAT", "POINT").data.foreach_set("value", np.array(values, dtype=np.float32))
     # UV: metres along the log and around it, so the bark texture keeps its scale.
     uv = mesh.uv_layers.new(name="UVMap")
-    circumference = 2 * math.pi * radius
     data = np.empty(len(mesh.loops) * 2, dtype=np.float32)
     n = 0
     for i in range(total - 1):
@@ -93,7 +118,7 @@ def log_mesh(index, rings=220, around=128):
     return mesh
 
 
-def add_logs(rings=220, around=128):
+def add_logs(rings=220, around=128, bark_relief=None):
     objects = []
     for index, (start, end, radius, split, roll, seed) in enumerate(LOGS):
         a, b = Vector(start), Vector(end)
@@ -101,7 +126,7 @@ def add_logs(rings=220, around=128):
         y = Vector((0, 0, 1)).cross(x).normalized()
         z = x.cross(y)
         rotation = Matrix((x, y, z)).transposed().to_4x4()
-        obj = bpy.data.objects.new(f"log{index}", log_mesh(index, rings, around))
+        obj = bpy.data.objects.new(f"log{index}", log_mesh(index, rings, around, bark_relief))
         obj.matrix_world = Matrix.Translation(a) @ rotation @ Matrix.Rotation(math.radians(roll), 4, "X")
         bpy.context.scene.collection.objects.link(obj)
         objects.append(obj)

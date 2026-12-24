@@ -27,7 +27,8 @@ p.add_argument("--scale", type=int, default=50)
 p.add_argument("--name", default="still")
 p.add_argument("--flame", type=float, default=1.0)
 p.add_argument("--exposure", type=float, default=0.0)
-p.add_argument("--view", default="Standard",choices=["AgX", "Standard", "Filmic"])
+p.add_argument("--close", action="store_true")
+p.add_argument("--view",default="Standard",choices=["AgX", "Standard", "Filmic"])
 args = p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
 bpy.ops.object.select_all(action="SELECT")
@@ -117,7 +118,7 @@ def ground_height(x, y):
     snow = 0.085 + 0.055 * noise.noise(Vector((x * 0.9, y * 0.9, 1))) + 0.018 * noise.noise(Vector((x * 3.3, y * 3.3, 2)))
     snow += 0.0045 * noise.noise(Vector((x * 17, y * 17, 3)))
     snow += 0.20 * noise.noise(Vector((x * 0.25, y * 0.25, 9))) * min(far / 5, 1)
-    dirt = 0.008 * noise.noise(Vector((x * 14, y * 14, 5)))
+    dirt = 0.012 * noise.noise(Vector((x * 9, y * 9, 5))) + 0.007 * noise.noise(Vector((x * 34, y * 34, 6)))
     k = pit(x, y)
     return dirt * (1 - k) + snow * k
 
@@ -152,9 +153,13 @@ snow = n.add("ShaderNodeBsdfPrincipled", {
     "Specular IOR Level": 0.3})
 soil_height = n.noise(pos, 38, 8, 0.7)
 soil_bump = n.add("ShaderNodeBump", {"Height": soil_height, "Strength": 1.0, "Distance": 0.02}).outputs[0]
-ash = n.smooth(n.noise(pos, 9, 6), 0.5, 0.68)
+# Pale ash drifts over black soil, with charcoal crumbs and grit in both.
+ash = n.smooth(n.noise(pos, 8, 9, 0.68), 0.44, 0.62)
+soil_color = n.mix(ash, (0.016, 0.012, 0.010, 1), (0.20, 0.185, 0.17, 1))
+soil_color = n.mix(n.smooth(n.noise(pos, 130, 4, 0.7), 0.52, 0.62), soil_color, (0.007, 0.006, 0.006, 1))
+soil_color = n.mix(n.math("MULTIPLY", n.smooth(n.noise(pos, 210, 3), 0.62, 0.70), 0.6), soil_color, (0.30, 0.27, 0.24, 1))
 soil = n.add("ShaderNodeBsdfPrincipled", {
-    "Base Color": n.mix(ash, (0.012, 0.010, 0.009, 1), (0.16, 0.15, 0.14, 1)), "Roughness": 0.95, "Normal": soil_bump})
+    "Base Color": soil_color, "Roughness": 0.95, "Normal": soil_bump, "Specular IOR Level": 0.15})
 edge = n.smooth(n.math("ADD", n.attribute("snow"), n.math("MULTIPLY", n.math("SUBTRACT", n.noise(pos, 30, 5), 0.5), 0.5)),
                 0.28, 0.45)
 n.put(n.add("ShaderNodeMixShader", {0: edge, 1: soil.outputs[0], 2: snow.outputs[0]}).outputs[0], out.inputs[0])
@@ -173,6 +178,32 @@ bark_color = n.image(os.path.join(tex, "pine_bark_diff_2k.jpg"), bark_uv, color=
 stretched = n.add("ShaderNodeMapping", {"Vector": local, "Scale": (2.5, 70, 70)}).outputs[0]
 grain = n.noise(stretched, 1.6, 7, 0.65)
 wood_color = n.mix(n.smooth(grain, 0.3, 0.7), (0.20, 0.105, 0.045, 1), (0.52, 0.33, 0.17, 1))
+wood_color = n.mix(n.math("MULTIPLY", n.smooth(n.noise(local, 9, 5), 0.45, 0.7), 0.45), wood_color, (0.27, 0.15, 0.075, 1))
+# Long drying cracks follow the grain on bare wood.
+long_noise = n.noise(n.add("ShaderNodeMapping", {"Vector": local, "Scale": (1.6, 24, 24)}).outputs[0], 1.0, 3)
+check = n.math("SUBTRACT", 1.0, n.smooth(n.math("ABSOLUTE", n.math("SUBTRACT", long_noise, 0.5)), 0.004, 0.022))
+# Sawn ends: growth rings, darker heartwood, and cracks that run out from the middle.
+endcut = n.smooth(n.attribute("endcut"), 0.4, 0.9)
+across = n.add("ShaderNodeVectorMath", {0: local, 1: (0, 1, 1)}, operation="MULTIPLY").outputs[0]
+from_pith = n.add("ShaderNodeVectorMath", {0: across}, operation="LENGTH").outputs["Value"]
+wavy = n.math("ADD", from_pith, n.math("MULTIPLY", n.noise(across, 22, 3), 0.012))
+rings = n.math("ADD", n.math("MULTIPLY", n.math("SINE", n.math("MULTIPLY", wavy, 1700.0)), 0.5), 0.5)
+end_color = n.mix(n.smooth(rings, 0.35, 1.0), (0.50, 0.32, 0.165, 1), (0.33, 0.185, 0.085, 1))
+end_color = n.mix(n.math("MULTIPLY", n.math("SUBTRACT", 1.0, n.smooth(wavy, 0.028, 0.046)), 0.45), end_color, (0.22, 0.10, 0.045, 1))
+direction = n.add("ShaderNodeVectorMath", {0: across}, operation="NORMALIZE").outputs[0]
+# Only a few cracks, a different set on each log, slightly crooked and fading out before the bark.
+log_shift = n.add("ShaderNodeCombineXYZ", {0: n.math("MULTIPLY", n.add("ShaderNodeObjectInfo").outputs["Random"], 40.0)}).outputs[0]
+crooked = n.add("ShaderNodeTexNoise", {"Vector": across, "Scale": 45.0, "Detail": 3.0}).outputs["Color"]
+crooked = n.add("ShaderNodeVectorMath", {0: crooked, 1: (0.22, 0.22, 0.22)}, operation="MULTIPLY").outputs[0]
+direction = n.add("ShaderNodeVectorMath", {0: direction, 1: crooked}, operation="ADD").outputs[0]
+direction = n.add("ShaderNodeVectorMath", {0: direction, 1: log_shift}, operation="ADD").outputs[0]
+spoke = n.math("ABSOLUTE", n.math("SUBTRACT", n.noise(direction, 1.15, 1), 0.5))
+spoke = n.math("SUBTRACT", 1.0, n.smooth(spoke, 0.002, 0.012))
+spoke = n.math("MULTIPLY", spoke, n.math("SUBTRACT", 1.0, n.smooth(n.math("ADD", from_pith, n.math("MULTIPLY", n.noise(direction, 4, 1), 0.03)), 0.045, 0.070)))
+wood_color = n.mix(endcut, wood_color, end_color)
+split_open = n.add("ShaderNodeMix", {0: endcut, 2: check, 3: spoke}, data_type="FLOAT").outputs[0]
+split_open = n.math("MULTIPLY", split_open, n.math("SUBTRACT", 1.0, bark))
+wood_color = n.mix(split_open, wood_color, (0.025, 0.014, 0.008, 1))
 base = n.mix(bark, wood_color, bark_color)
 # Charring grows towards the middle of the fire and has an uneven edge.
 centre = n.add("ShaderNodeVectorMath", {0: world, 1: (0, 0, 0.17)}, operation="SUBTRACT").outputs[0]
@@ -184,22 +215,29 @@ char = n.math("SUBTRACT", 1.0, n.smooth(reach, 0.30, 0.42))
 scorch = n.math("SUBTRACT", 1.0, n.smooth(reach, 0.32, 0.58))
 base = n.mix(n.math("MULTIPLY", scorch, 0.85), base, (0.030, 0.017, 0.010, 1))
 # Burnt wood cracks into blocks. The blocks are longer along the log than across it.
-blocks = n.add("ShaderNodeMapping", {"Vector": local, "Scale": (38, 75, 75)}).outputs[0]
-warp = n.add("ShaderNodeTexNoise", {"Vector": blocks, "Scale": 0.7, "Detail": 3.0}).outputs["Color"]
+blocks = n.add("ShaderNodeMapping", {"Vector": local, "Scale": (30, 62, 62)}).outputs[0]
+warp = n.add("ShaderNodeTexNoise", {"Vector": blocks, "Scale": 0.55, "Detail": 5.0}).outputs["Color"]
+warp = n.add("ShaderNodeVectorMath", {0: warp, 1: (1.9, 1.9, 1.9)}, operation="MULTIPLY").outputs[0]
 blocks = n.add("ShaderNodeVectorMath", {0: blocks, 1: warp}, operation="ADD").outputs[0]
-crack = n.add("ShaderNodeTexVoronoi", {"Vector": blocks, "Scale": 1.0}, feature="DISTANCE_TO_EDGE").outputs["Distance"]
+# Large blocks with smaller ones in places, so that the pattern does not look repeated.
+large = n.add("ShaderNodeTexVoronoi", {"Vector": blocks, "Scale": 0.75}, feature="DISTANCE_TO_EDGE").outputs["Distance"]
+small = n.add("ShaderNodeTexVoronoi", {"Vector": blocks, "Scale": 2.1}, feature="DISTANCE_TO_EDGE").outputs["Distance"]
+small = n.math("ADD", small, n.math("MULTIPLY", n.smooth(n.noise(local, 11, 3), 0.42, 0.58), 0.3))
+crack = n.math("MINIMUM", large, small)
 crack_open = n.smooth(crack, 0.0, 0.13)
 fine = n.noise(world, 160, 6, 0.7)
-base = n.mix(char, base, n.mix(n.smooth(fine, 0.45, 0.75), (0.006, 0.005, 0.005, 1), (0.030, 0.028, 0.027, 1)))
+base = n.mix(char, base, n.mix(n.smooth(fine, 0.45, 0.75), (0.010, 0.009, 0.008, 1), (0.060, 0.055, 0.052, 1)))
+base = n.mix(n.math("MULTIPLY", char, n.math("SUBTRACT", 1.0, crack_open)), base, (0.002, 0.002, 0.002, 1))
 # Grey ash sits on the most burnt upper faces.
 up = n.add("ShaderNodeSeparateXYZ", {0: n.add("ShaderNodeNewGeometry").outputs["Normal"]}).outputs["Z"]
 ash = n.math("MULTIPLY", n.math("SUBTRACT", 1.0, n.smooth(reach, 0.12, 0.27)), n.smooth(n.noise(world, 34, 6, 0.7), 0.5, 0.66))
 base = n.mix(n.math("MULTIPLY", ash, 0.7), base, (0.30, 0.28, 0.265, 1))
 bark_height = n.math("MULTIPLY", n.image(os.path.join(tex, "pine_bark_disp_2k.jpg"), bark_uv), bark)
 height = n.math("ADD", bark_height, n.math("MULTIPLY", grain, n.math("SUBTRACT", 1.0, bark)))
+height = n.math("SUBTRACT", height, split_open)
 char_height = n.math("ADD", crack_open, n.math("MULTIPLY", fine, 0.35))
 height = n.add("ShaderNodeMix", {0: char, 2: height, 3: char_height}, data_type="FLOAT").outputs[0]
-bump = n.add("ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": 0.007}).outputs[0]
+bump = n.add("ShaderNodeBump", {"Height": height, "Strength": 1.0, "Distance": 0.011}).outputs[0]
 # Embers glow inside the cracks and on the undersides, in patches.
 patch = n.smooth(n.noise(world, 12, 5, 0.65), 0.50, 0.70)
 under = n.math("SUBTRACT", 1.0, n.smooth(up, -0.65, 0.35))
@@ -213,7 +251,12 @@ wood = n.add("ShaderNodeBsdfPrincipled", {
     "Base Color": base, "Roughness": rough, "Normal": bump, "Specular IOR Level": 0.15,
     "Emission Color": glow_color, "Emission Strength": n.math("MULTIPLY", glow, 9.0)})
 n.put(wood.outputs[0], out.inputs[0])
-for obj in logs.add_logs(rings=420, around=220):
+relief = bpy.data.images.load(os.path.join(tex, "pine_bark_disp_2k.jpg"), check_existing=True)
+pixels = np.empty(len(relief.pixels), dtype=np.float32)
+relief.pixels.foreach_get(pixels)
+pixels = pixels.reshape(relief.size[1], relief.size[0], -1)[::2, ::2, 0]
+low, high = np.percentile(pixels, (2, 98))
+for obj in logs.add_logs(rings=520, around=300, bark_relief=np.clip((pixels - low) / (high - low), 0, 1)):
     obj.data.materials.append(m)
 
 
@@ -258,21 +301,22 @@ n.put(coal.outputs[0], out.inputs[0])
 coals = [coal_mesh(s) for s in range(8)]
 for mesh in coals:
     mesh.materials.append(m)
-for i in range(520):
-    angle, r = rng.uniform(0, 2 * math.pi), 0.47 * rng.random() ** 0.62
+for i in range(2600):
+    # Many crumbs, some middling pieces and a few big ones. The crumbs spread the furthest.
+    size = 0.0035 + 0.027 * rng.random() ** 3.2
+    angle, r = rng.uniform(0, 2 * math.pi), (0.56 - 5.0 * size) * rng.random() ** 0.62
     x, y = r * math.cos(angle) * 1.12, r * math.sin(angle)
-    size = rng.uniform(0.010, 0.030) * (1.15 - 0.9 * r)
     pile = 0.060 * max(0, 1 - (r / 0.42) ** 2)
-    obj = link(bpy.data.objects.new("coal", rng.choice(coals)))
+    obj = link(bpy.data.objects.new(f"coal{i:04d}", rng.choice(coals)))  # unique names: finding a free one is slow
     obj.location = (x, y, ground_height(x, y) + pile * rng.uniform(0.35, 1) + size * 0.4)
     obj.rotation_euler = (rng.uniform(0, 6.28), rng.uniform(0, 6.28), rng.uniform(0, 6.28))
-    obj.scale = (size, size, size)
+    obj.scale = (size * rng.uniform(0.8, 1.7), size, size * rng.uniform(0.7, 1.1))
 
 
 # --- Snow that lies on top of things --------------------------------------------------------------
 
-def snow_on_top(material, low, high, keep_from_fire=0.0):
-    """Cover the upward faces of a downloaded material with snow."""
+def snow_on_top(material, low, high, keep_from_fire=0.0, soot=False):
+    """Cover the upward faces of a downloaded material with snow, and blacken the faces towards the fire."""
     tree = material.node_tree
     n = Nodes(tree)
     out = next(x for x in tree.nodes if x.type == "OUTPUT_MATERIAL" and x.is_active_output)
@@ -285,6 +329,13 @@ def snow_on_top(material, low, high, keep_from_fire=0.0):
         flat = n.add("ShaderNodeVectorMath", {0: geometry.outputs["Position"], 1: (1, 1, 0)}, operation="MULTIPLY").outputs[0]
         r = n.add("ShaderNodeVectorMath", {0: flat}, operation="LENGTH").outputs["Value"]
         cover = n.math("MULTIPLY", cover, n.smooth(r, keep_from_fire, keep_from_fire + 0.07))
+    if soot:
+        outward = n.add("ShaderNodeVectorMath", {0: flat}, operation="NORMALIZE").outputs[0]
+        facing = n.add("ShaderNodeVectorMath", {0: outward, 1: geometry.outputs["Normal"]}, operation="DOT_PRODUCT").outputs["Value"]
+        inner = n.math("SUBTRACT", 1.0, n.smooth(n.math("ADD", facing, n.math("MULTIPLY", rough, 1.6)), -0.55, 0.35))
+        inner = n.math("MULTIPLY", inner, 0.93)
+        black = n.add("ShaderNodeBsdfPrincipled", {"Base Color": (0.012, 0.010, 0.009, 1), "Roughness": 0.9})
+        old = n.add("ShaderNodeMixShader", {0: inner, 1: old, 2: black.outputs[0]}).outputs[0]
     white = n.add("ShaderNodeBsdfPrincipled", {"Base Color": (0.84, 0.88, 0.93, 1), "Roughness": 0.7})
     n.put(n.add("ShaderNodeMixShader", {0: cover, 1: old, 2: white.outputs[0]}).outputs[0], out.inputs["Surface"])
 
@@ -299,8 +350,9 @@ def load_meshes(path, names):
 
 stones = load_meshes(os.path.join(assets, "stones", "stones.blend"),
                      [f"namaqualand_stones_01_{c}_LOD0" for c in "abcde"])
-snow_on_top(stones[0].materials[0], 0.62, 0.86, keep_from_fire=0.66)
-count = 17
+snow_on_top(stones[0].materials[0], 0.55, 0.78, keep_from_fire=0.63, soot=True)
+rng = random.Random(23)  # its own seed, so that changing the coals does not move the stones
+count = 16
 for i in range(count):
     angle = 2 * math.pi * (i + rng.uniform(-0.22, 0.22)) / count
     r = 0.64 + rng.uniform(-0.03, 0.04)
@@ -308,11 +360,11 @@ for i in range(count):
     mesh = stones[i % 5]
     size = np.array([v.co[:] for v in mesh.vertices])
     extent = float((size.max(0) - size.min(0))[:2].max())
-    s = rng.uniform(0.15, 0.225) / extent
+    s = rng.uniform(0.20, 0.29) / extent
     obj = link(bpy.data.objects.new("stone", mesh))
     middle = Vector(((size.max(0) + size.min(0)) / 2).tolist())
     turn = Matrix.Rotation(rng.uniform(0, 6.28), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, "X")
-    obj.matrix_world = Matrix.Translation((x, y, 0.045 + rng.uniform(-0.012, 0.015))) @ turn @ Matrix.Scale(s, 4) @ Matrix.Translation(-middle)
+    obj.matrix_world = Matrix.Translation((x, y, 0.075 + rng.uniform(-0.012, 0.015))) @ turn @ Matrix.Scale(s, 4) @ Matrix.Translation(-middle)
 
 
 # --- Forest ---------------------------------------------------------------------------------------
@@ -427,10 +479,21 @@ lamp.data.color = (1.0, 0.40, 0.11)
 lamp.data.shadow_soft_size = 0.14
 lamp.visible_camera = False
 
+# The embers and the low flames in front light the near side of the logs.
+ember_light = link(bpy.data.objects.new("emberlight", bpy.data.lights.new("emberlight", "POINT")))
+ember_light.location = (0.05, -0.62, 0.34)
+ember_light.data.energy = 2.6
+ember_light.data.color = (1.0, 0.36, 0.10)
+ember_light.data.shadow_soft_size = 0.18
+ember_light.visible_camera = False
+
 camera = link(bpy.data.objects.new("camera", bpy.data.cameras.new("camera")))
 camera.location = (0.0, -3.05, 0.92)
 camera.rotation_euler = (Vector((0.0, 0.0, 0.43)) - camera.location).to_track_quat("-Z", "Y").to_euler()
 camera.data.lens = 52
+if args.close:  # for judging the firewood
+    camera.data.lens = 108
+    camera.rotation_euler = (Vector((0.0, 0.0, 0.23)) - camera.location).to_track_quat("-Z", "Y").to_euler()
 camera.data.dof.use_dof = True
 camera.data.dof.focus_distance = 2.95
 camera.data.dof.aperture_fstop = 2.0
