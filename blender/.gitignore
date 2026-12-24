@@ -2,10 +2,10 @@
 out/
 cache/
 /assets/
-/campfire/assets/
-/campfire/cache/
-/campfire/out/
-/campfire/review/
+/*/assets/
+/*/cache/
+/*/out/
+/*/review/
 *.blend
 *.blend1
 __pycache__/
