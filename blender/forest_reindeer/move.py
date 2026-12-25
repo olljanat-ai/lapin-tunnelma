@@ -21,6 +21,13 @@ from move_ground import height  # noqa: E402
 FPS, N = 30, 900
 SINK = .085
 LINE = way.route(way.PLANS["A"]["points"])
+# The chosen path went through a low branch of the tree on the right (x 10.9, y 15.6). From x = 6 m on it bends
+# farther back, and behind the tree it goes straight on, so that the tree hides them soon enough.
+_u, _w = np.clip((LINE[:, 0] - 6) / 4.5, 0, 1), np.clip((LINE[:, 0] - 10) / 4.5, 0, 1)
+_bent = LINE + np.stack([0 * _u, .9 * _u ** 2 * (3 - 2 * _u) - 1.3 * _w ** 2 * (3 - 2 * _w)], 1)
+_s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(_bent, axis=0).T))])
+_i = int(np.argmax(LINE[:, 0] > 6))
+LINE = np.vstack([LINE[:_i], np.stack([np.interp(np.arange(_s[_i], _s[-1], .01), _s, _bent[:, k]) for k in (0, 1)], 1)])
 # right hind, right front, left hind, left front: beginning in the cycle, place behind or before the middle, share on the ground, side, lift
 LEGS = ((0, -.375, .70, .088, .085), (.29, .265, .66, .080, .125), (.5, -.375, .70, -.088, .085), (.79, .265, .66, -.080, .125))
 
@@ -296,7 +303,14 @@ def main():
     gap = np.hypot(m[:, 0] - c[:, 0], m[:, 1] - c[:, 1])
     print("middle to middle every second", gap[::30].round(2).tolist())
     print(f"middle to middle:{gap.min():.2f} m at {gap.argmin() / 30:.1f} s, most {gap.max():.2f} m; they touch below about 1.35 m in a line")
-    np.savez(os.path.join(here, "cache", "visit.npz"), dig=np.array(DIG), **out)
+    target = os.path.join(here, "cache", "visit.npz")
+    if os.path.exists(target):                                     # what must be rendered again
+        with np.load(target) as old:
+            for name in ("mother", "calf"):
+                new = [np.abs(out[f"{name}_{what}"] - old[f"{name}_{what}"]).reshape(N, -1).max(1) for what in ("place", "feet")]
+                other = np.nonzero(np.maximum(*new) > 1e-4)[0]
+                print(f"{name}: first frame that differs from the last plan:", other[0] + 1 if len(other) else "none")
+    np.savez(target, dig=np.array(DIG), **out)
     print("saved")
 
 

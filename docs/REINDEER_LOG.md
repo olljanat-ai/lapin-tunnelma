@@ -4,7 +4,26 @@ A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PRO
 
 ## Stage 2: the visit in the forest, 1280x720 (2026-12-25)
 
-Rendering; not checked yet. Only eight test frames have been looked at. How to make it again, after `move.py`:
+Waits for the user's answer at STOP 5. Video: `review/visit_02_720.mp4`. No fresh-eyes review yet: agents are not allowed.
+
+- `visit_01`: the mother walked through a low branch of the tree on the right at 24.4-26.4 s (x 10.9, y 15.6). `check_visit.py` does not look
+  for that, so `check_middle.py --trees` measures it now. It knows only the sides of the trees that the camera sees.
+- `visit_02`: `move.py` bends the path farther back from x = 6 m. Frames up to 620 are copied from `visit_01` (`--reuse`); the plan differs from
+  frame 625 on. From the middle line of the body to the nearest branch: mother 0.52 m, calf 0.83 m. Mother seen 1.1-27.0 s, calf 3.0-28.5 s.
+
+| Check of `visit_02` | Result |
+|---|---|
+| Frames 1-30 and 871-900 against the snowfall, before encoding | all 60 identical |
+| Missing frames | none |
+| Jumps in size and light, 5.5-24.3 s | mother at most 2.3 %, calf 4.3 % (a leg swings) |
+| Antlers | cover changes 1.2 % from frame to frame (middle value), 12.6 % at most; steady by eye in eight frames in a row |
+| Feet | slide 0.8 and 0.5 mm (middle value), 7.5 mm at most, less than half a pixel at 1280 |
+| Middles of the two animals | 1.72 m apart at the least |
+| Tracks | very faint from this low camera; the ground does not seem to heal itself (judged from stills) |
+
+Weak: the coats are dark and rather grey, the shadows are soft, and the tracks can hardly be seen.
+
+How to make it again, after `move.py`:
 
 1. `Get-Content cache/visit_mother.txt | reindeer.exe model 0 320000 cache/visit_mother.rdr`, and the calf with `model 1 260000`.
 2. `visit.py --folder visit_01 --ground`: the tracks, one minute.
@@ -13,8 +32,7 @@ Rendering; not checked yet. Only eight test frames have been looked at. How to m
 5. `forest_hare/check_visit.py` with the layers, these frames and `out/plain` (frames 1-30 and 871-900 without animals).
 
 - Haze and hiding follow each animal's own distance, and each is blurred by its own movement.
-- A print appears when its foot lands. Snow fills the tracks from 16.0 s, and they are gone at 28.9 s. The last are made at about 27 s:
-  look closely whether the ground seems to heal itself.
+- A print appears when its foot lands. Snow fills the tracks from 16.0 s, and they are gone at 28.9 s.
 - Three small bursts of snow fly back from the hoof when the mother digs.
 
 ## Stage 2: movement without the forest (2026-12-25)

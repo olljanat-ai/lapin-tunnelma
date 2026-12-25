@@ -1,6 +1,7 @@
 """Stages 2 and 3: the layers of the whole visit in the forest, for tools/render/snowfall_hare.c.
 
 ./tools/win/blender.ps1 blender/forest_reindeer/visit.py --folder visit_01 --ground         first: the empty snow and the tracks
+    (with --reuse visit_01 620 it also copies the frames up to 620 from an older folder)
 ./tools/win/blender.ps1 blender/forest_reindeer/visit.py --folder visit_01 [--frames 31 870] [--every 1] [--part 1] [--samples 64]
 
 Needs cache/visit.npz (move.py), visit_mother.rdr and visit_calf.rdr (reindeer.exe, 320000 and 260000 hairs).
@@ -9,6 +10,7 @@ Two parts can run at the same time after --ground. The layers fit both the 1280 
 """
 import math
 import os
+import shutil
 import sys
 import time
 
@@ -146,6 +148,12 @@ def main():
 
     seen = np.array([(p[0], p[1], float(height(np.array(p[0]), np.array(p[1])))) for p in marks if abs(p[0]) < .83 * p[1]])
     if only_ground:
+        if "--reuse" in args:                                      # frames up to N, where the plan has not changed (move.py tells it)
+            i = args.index("--reuse")
+            for f in range(31, int(args[i + 2]) + 1):
+                target = os.path.join(folder, f"{f:04}.bin")
+                if not os.path.exists(target):
+                    shutil.copyfile(os.path.join(here, "cache", args[i + 1], f"{f:04}.bin"), target)
         place = box(project(seen, eye), 40)
         out = {}
         for o, other, name in ((printed, untouched, "printed"), (untouched, printed, "untouched")):
