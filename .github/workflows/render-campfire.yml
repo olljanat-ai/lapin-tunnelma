@@ -1,4 +1,4 @@
-# Renders the campfire on Google Cloud and always removes the machines. See docs/CLOUD_RENDER.md.
+# Renders the campfire on a rented vast.ai machine and always removes the machine. See docs/CLOUD_RENDER.md.
 name: Render campfire in the cloud
 on:
   workflow_dispatch:
@@ -11,6 +11,10 @@ on:
         description: First and last frame. Test with 1-5, the full loop is 1-900
         required: true
         default: 1-5
+      size:
+        description: Size of the picture. 4K takes four times as long as Full HD
+        type: choice
+        options: [4K, Full HD]
       samples:
         description: Samples for each pixel
         required: true
@@ -19,28 +23,20 @@ on:
         description: Flame simulation, a folder in blender/campfire/cache
         required: true
         default: flames_slow
-      machine:
-        description: GPU. V100 is the slowest
+      gpu:
+        description: Graphics card
         type: choice
-        options: [V100, L4, RTX PRO 6000]
-      region:
-        description: Region of the GPU. V100 and L4 are not in europe-north1. The bucket may be elsewhere
+        options: [RTX 5090, RTX 4090, RTX PRO 6000 S]
+      place:
+        description: Where the machine is
         type: choice
-        options: [europe-west4, europe-north1]
-      size:
-        description: Size of the picture. 4K takes four times as long as Full HD
-        type: choice
-        options: [4K, Full HD]
-      spot:
-        description: Spot machines (cheaper, may be interrupted and started again)
-        type: boolean
-        default: true
-      vms:
-        description: Machines at the same time. Each needs GPU quota
-        type: choice
-        options: ['1', '2', '3', '4']
+        options: [Europe, Anywhere]
+      max_price:
+        description: Highest price of the machine, dollars an hour. RTX PRO 6000 S needs about 2.50
+        required: true
+        default: '1.50'
       max_hours:
-        description: Google deletes every machine after this many hours (1-48)
+        description: The machine is removed after this many hours (1-48)
         required: true
         default: '2'
 
@@ -52,19 +48,18 @@ concurrency:
   group: render-${{ inputs.name }}
 
 env:
-  PROJECT: ${{ vars.GCP_PROJECT }}
-  REGION: ${{ inputs.region }}
   BUCKET: ${{ vars.GCP_BUCKET }}
   NAME: ${{ inputs.name }}
   FRAMES: ${{ inputs.frames }}
+  SIZE: ${{ inputs.size }}
   SAMPLES: ${{ inputs.samples }}
   FIRE: ${{ inputs.fire }}
-  GPU: ${{ inputs.machine }}
-  SIZE: ${{ inputs.size }}
-  SPOT: ${{ inputs.spot }}
-  VMS: ${{ inputs.vms }}
+  GPU: ${{ inputs.gpu }}
+  PLACE: ${{ inputs.place }}
+  MAX_PRICE: ${{ inputs.max_price }}
   MAX_HOURS: ${{ inputs.max_hours }}
   RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+  VASTAI: vastai==1.15.1
 
 jobs:
   prepare:
@@ -80,15 +75,18 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: github-render@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
+      - run: pipx install "$VASTAI"
       - id: prepare
         run: bash tools/cloud/render.sh prepare
+        env:
+          VAST_API_KEY: ${{ secrets.VAST_API_KEY }}
 
-  # A GitHub job can last 6 hours at most, so several short ones take turns at watching the machines.
+  # A GitHub job can last 6 hours at most, so several shorter ones take turns at looking after the machine.
   # When the render is ready, the remaining ones end at once.
   render:
     needs: prepare
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 170
     strategy:
       max-parallel: 1
       matrix:
@@ -103,27 +101,38 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: github-render@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
+      - run: pipx install "$VASTAI"
       - run: bash tools/cloud/render.sh watch
+        env:
+          VAST_API_KEY: ${{ secrets.VAST_API_KEY }}
 
   finish:
     needs: [prepare, render]
     if: always() && needs.prepare.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       RUN: ${{ needs.prepare.outputs.run }}
     steps:
       - uses: actions/checkout@v7
+      - run: pipx install "$VASTAI"
+      - name: Remove the machine
+        run: bash tools/cloud/render.sh remove
+        env:
+          VAST_API_KEY: ${{ secrets.VAST_API_KEY }}
       - uses: google-github-actions/auth@v3
+        if: always()
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: github-render@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
-      - name: Remove the machines
-        run: bash tools/cloud/render.sh remove
-      - name: Get the result
         if: always()
-        run: bash tools/cloud/render.sh result
+      - name: Make the video
+        if: always()
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ffmpeg
+          bash tools/cloud/render.sh result
       - uses: actions/upload-artifact@v7
         if: always()
         with:
