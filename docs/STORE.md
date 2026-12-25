@@ -73,8 +73,7 @@ spruces forbids that.
 ## Before release
 
 - Raise `versionCode` for every upload.
-- Play takes an app bundle (`gradlew bundleRelease`), signed with an upload key. Create the key yourself, keep it out
-  of the repository and back it up.
+- Build, sign and upload with the workflow `Release to Google Play`: `docs/RELEASE.md`.
 - Add the Android TV form factor in Play Console.
 - Check that the name Lapin Tunnelma is free to use in Google Play and as a trademark.
 - The hare may not be used commercially. Before adding ads, a price or in-app purchases, remove `snowfall_hare` or
