@@ -50,10 +50,14 @@ final class VideoLoop {
     /** The same rare video is played at most this many times in a row. A debug build always takes another one. */
     private static final int MOST_IN_A_ROW = BuildConfig.DEBUG ? 1 : 2;
 
-    // The rare video played last, and how many times in a row. Remembered when the scene changes.
-    // Used only by the video thread, and there is one at a time.
+    /** Shortest time from one visit of Scene.SELDOM to the next: 30 minutes, 2 in a debug build. */
+    private static final long SELDOM_WAIT_MS = (BuildConfig.DEBUG ? 2 : 30) * 60_000L;
+
+    // The rare video played last, how many times in a row, and when Scene.SELDOM may come again. Remembered when
+    // the scene changes, but not when the app is closed. Used only by the video thread, and there is one at a time.
     private static int lastRare;
     private static int timesInARow;
+    private static long seldomAtMs;
 
     private final Context context;
     private final int resource;
@@ -228,9 +232,9 @@ final class VideoLoop {
 
     /** Goes to the start of the next file, usually the same one again, and reads its first frame. */
     private int startNext(ByteBuffer buffer) throws IOException {
-        if (!rare.isEmpty() && file == normal && SystemClock.elapsedRealtime() >= rareAtMs) {
+        int video = file == normal && SystemClock.elapsedRealtime() >= rareAtMs ? chooseRare() : 0;
+        if (video != 0) {
             planRare(NEXT_WAIT);
-            int video = chooseRare();
             rareUsed = video;
             MediaExtractor chosen = rare.get(video);
             int size = readFirst(chosen, buffer);
@@ -238,6 +242,7 @@ final class VideoLoop {
                 Log.i(TAG, "Rare video " + context.getResources().getResourceEntryName(video));
                 timesInARow = video == lastRare ? timesInARow + 1 : 1;
                 lastRare = video;
+                if (video == Scene.SELDOM) seldomAtMs = SystemClock.elapsedRealtime() + SELDOM_WAIT_MS;
                 file = chosen;
                 return size;
             }
@@ -283,11 +288,15 @@ final class VideoLoop {
         planRare(FIRST_WAIT);
     }
 
-    /** Any of them, but not the same one too many times in a row, unless it is the only one. */
+    /**
+     * Any of them, but not Scene.SELDOM too soon, and not the same one too many times in a row, unless it is the
+     * only one. 0 when none may come now.
+     */
     private int chooseRare() {
         List<Integer> choices = new ArrayList<>(rare.keySet());
+        if (SystemClock.elapsedRealtime() < seldomAtMs) choices.remove(Integer.valueOf(Scene.SELDOM));
         if (choices.size() > 1 && timesInARow >= MOST_IN_A_ROW) choices.remove(Integer.valueOf(lastRare));
-        return choices.get((int) (Math.random() * choices.size()));
+        return choices.isEmpty() ? 0 : choices.get((int) (Math.random() * choices.size()));
     }
 
     private static boolean sameSetup(MediaFormat a, MediaFormat b) {

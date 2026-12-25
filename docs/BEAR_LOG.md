@@ -8,7 +8,7 @@ A brown bear that seldom visits the snowfall scene: `snowfall_bear.mp4`, made in
 - The bear is added, although bears sleep in the middle of the winter.
 - **At most one visit in 30 minutes.** It has no timer of its own: it is one of the visitors, and is left out of the draw for 30 minutes after a visit.
 - The model is WildMesh 3D's bear, not one of our own and not a bought one.
-- Google Play's asset packs, if the videos do not fit otherwise. They do not: 154 MB now, about 197 MB with the bear at 12 Mbit/s, limit 190.
+- Google Play's asset packs, if the videos do not fit otherwise. They fit after all: 195.6 MB with the bear, and Google Play's limit is 200 MB.
 
 ## The model
 
@@ -36,9 +36,39 @@ The file goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
 - The visit: walks slowly out of the trees, stops, lifts its nose and sniffs, looks round, walks on. Frames 1-30 and 871-900 equal the snowfall.
 - Differs from the reindeer: the whole sole of the hind foot is on the ground, broad paws with claws, low head, rolling heavy walk, loose long fur.
 
+## Stages 2-4: the visit, full size and the app (2026-12-25)
+
+The user accepted all remaining stages in advance, together with the release: media `media-v7`. **Not seen on a TV yet**, and the user has not watched
+the finished video before the release.
+
+How to make it again, after `move.py`:
+
+1. `visit.py --folder visit_01 --ground`: the tracks, one minute.
+2. `visit.py --folder visit_01 --frames 31 440 --part 1` and `--frames 441 870 --part 2` at the same time. 4.1 s a frame alone.
+3. `snowfall_hare.exe <scene.bin> 1920 30 1.7 blender/forest_bear/out/visit_01 layers=blender/forest_bear/cache/visit_01`, 136 s.
+4. Encoding: as the snowfall, but `-b:v 11.4M -maxrate 14.67M -bufsize 24M -sc_threshold 0`.
+
+| Check | Result |
+|---|---|
+| Frames 1-30 and 871-900 against the snowfall, before encoding | all 60 identical |
+| Missing frames | none |
+| Jumps in size and light | only from frame 838 on, when almost all of the bear is behind the tree |
+| Nearest branch to the middle line of the body (`check_trees.py`) | 0.53 m, half a body is about 0.36 m |
+| Decoder header (`extradata`) against `snowfall.mp4` | the same, so the app accepts it as a rare video |
+| Against the original frames, SSIM | 0.973, as the snowfall |
+| Size | 42.1 MB; all six videos 195.6 MB, 187 in the units of our scripts |
+
+The app: the bear is one of the visitors, and `VideoLoop.chooseRare()` leaves it out for 30 minutes after a visit (`Scene.SELDOM`), 2 minutes in a debug
+build. The time is remembered when the scene changes, but not when the app is closed. The asset pack was not needed: `docs/ASSET_PACK.md`.
+
+To test on the TV: the bear comes and goes without a jump at both changes of file, the hare and the reindeer still come, and the bear never comes twice
+within 2 minutes (`app.ps1 log`: `Rare video snowfall_bear`).
+
+Weak: the coat is dark in the middle of the opening, thin stalks in front of the bear vanish, and the tracks are faint.
+
 ## Stage 2, first half: the movement alone (2026-12-25)
 
-Waits for the user (STOP 4). Preview: `review/move_02.mp4`, seconds 5-25 of the visit, with a camera that follows the bear, thicker and fewer hairs, and no forest.
+Accepted by the user (STOP 4). Preview: `review/move_02.mp4`, seconds 5-25 of the visit, with a camera that follows the bear, thicker and fewer hairs, and no forest.
 
 - `move.py` (under a minute) calculates all 900 frames and writes `cache/motion.npz`. `preview.py --folder NAME` draws them, `--sheet` puts them in one picture.
 - Each footfall has a fixed place on the snow. The body does the model's own walk, and each leg is bent so that its foot stays on its place and follows
@@ -98,31 +128,5 @@ Right to left is a change from the other visitors, and the last tracks get about
 
 ## Credits
 
-`docs/CREDITS.md` and the store texts list only what is in the current app, so these are added in stage 4, together with the video. Until then the
-bear is in `docs/ASSETS.md`. The download window does not show the version of the licence: check that it is 4.0, as for the hare.
-
-`docs/CREDITS.md`, after the hare:
-
-```markdown
-## Bear in the snowfall (`snowfall_bear`, made in `blender/forest_bear`)
-
-Uses the snowfall assets above, and this model.
-
-| Asset | Author | License |
-|---|---|---|
-| [BEAR - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/bear-realistic-3d-model-demo-free-8ba2b39b31474ddd96d95d47119250b1) (bear). Changed: fur, colour, shape, movement | WildMesh 3D | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
-
-**The bear video is not covered by this project's MIT license, and may not be used commercially, because of the bear.** The app
-works without it.
-```
-
-`docs/STORE.md`, after the line about the hare, and the bear also under "Before release", where the hare is:
-
-- Finnish: `Karhun 3D-malli: ”BEAR - Realistic 3D Model (DEMO FREE)”, WildMesh 3D, CC BY-NC 4.0, muokattu.`
-- English: `Bear 3D model: "BEAR - Realistic 3D Model (DEMO FREE)" by WildMesh 3D, CC BY-NC 4.0, changed.`
-
-Correct "Changed" if something else was changed in the end.
-
-## Asset pack
-
-Prepared but not applied: `docs/ASSET_PACK.md` has the whole change, the tests and how the 30 minutes work.
+In `docs/CREDITS.md` and `docs/STORE.md`. The download window did not show the version of the licence. 4.0 is written because the hare, by the same
+author on the same site, has it. **To do: check it on the model's page.**
