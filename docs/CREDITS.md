@@ -75,6 +75,10 @@ works without it.
 
 Uses the snowfall assets above. The fox is made by this project's own program: shape, fur and movement. No bought or downloaded model.
 
+## Lynx in the snowfall (`snowfall_lynx`, made in `blender/forest_lynx`)
+
+Uses the snowfall assets above. The lynx is made by this project's own program, like the fox. No bought or downloaded model.
+
 ## Build tools
 
 `gradlew` and `gradle/wrapper` come from Gradle (Apache License 2.0).

@@ -36,6 +36,6 @@ final class Scene {
                     new int[]{R.raw.fire_far}, null),
             new Scene("snowfall", R.string.scene_snowfall,
                     new int[]{R.raw.snowfall}, null,
-                    R.raw.snowfall_hare, R.raw.snowfall_reindeer, R.raw.snowfall_fox, SELDOM),
+                    R.raw.snowfall_hare, R.raw.snowfall_reindeer, R.raw.snowfall_fox, R.raw.snowfall_lynx, SELDOM),
     };
 }
