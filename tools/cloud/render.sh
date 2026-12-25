@@ -159,7 +159,7 @@ fetch() { # moves finished frames to the bucket
 }
 
 watch() {
-  local end=$(($(date +%s) + 110 * 60)) left state failed=0
+  local end=$(($(date +%s) + 110 * 60)) left state failed=0 attached=""
   RENTED=$(date +%s) # a machine from an earlier turn gets the same time to answer
   gcloud storage cp --no-user-output-enabled "$RUNDIR/key" "$RUNDIR/key.pub" "$RUNNER_TEMP/"
   chmod 600 "$RUNNER_TEMP/key"
@@ -200,9 +200,16 @@ watch() {
         fi
       fi
     elif [[ $STATUS == exited || $STATUS == offline ]] || (($(date +%s) - RENTED > 1200)); then
-      echo "The machine does not answer (state $STATUS). Taking another one."
+      echo "The machine does not answer (state $STATUS). The end of its own log:"
+      timeout 60 vastai logs "$ID" --tail 40 || true
+      echo "Taking another one."
       destroy "$ID"
       RENTED=$(date +%s)
+    elif [[ $STATUS == running && $attached != "$ID" ]]; then
+      # The start script adds the key too, but vast.ai may write its own list of keys over it.
+      if vastai attach ssh "$ID" "$(cat "$RUNNER_TEMP/key.pub")" --raw; then attached=$ID; fi
+    else
+      echo "Waiting for the machine (state $STATUS). It may refuse the key for the first minutes."
     fi
     echo "$(date +%H:%M) $(grep -c . <<<"$left" || true) frames left"
     sleep "$PAUSE"
