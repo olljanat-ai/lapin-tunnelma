@@ -36,9 +36,22 @@ The file goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
 - The visit: walks slowly out of the trees, stops, lifts its nose and sniffs, looks round, walks on. Frames 1-30 and 871-900 equal the snowfall.
 - Differs from the reindeer: the whole sole of the hind foot is on the ground, broad paws with claws, low head, rolling heavy walk, loose long fur.
 
+## Stage 1A: the brown bear alone, stills (2026-12-25)
+
+Waits for the user (STOP 2). Pictures: `review/bear_03_*.png` (side, front, face, walk, and final at its real size in the video). No reference photos
+were used and there was no fresh-eyes review. `studio.py --number NN` draws all five in about a minute, `--views skin` shows the shape without fur.
+
+- `bear.py` is built on `forest_hare/hare.py`: new shape, fur, colours and eyes. Skin, bones and claws are the model's.
+- Shape: hump, lower rump, thicker neck and legs, broader paws and head, small round ears. 1.75 m long, 1.10 m at the hump and 1.00 m at the
+  rump, without the fur.
+- 342,000 hairs, 4-10 cm on the body and 1-3 cm on the face. Built in 8 s, 8-11 s a picture.
+- `bear_01`: too pale and grey, bald muzzle, round snow balls on the back. `bear_02`: looked like a cub, with a high forehead and a short muzzle.
+- Weak: the eyes are half closed, the muzzle is smooth close up, and the claws are clean. Hardly visible at 140 pixels.
+- The pictures have studio light. The colour must be judged again in the forest's blue light.
+
 ## Stage 0: the model and the path (2026-12-25)
 
-Waits for the user (STOP 1). `check_model.py` (pictures and measurements, a minute) and `path.py --number NN`. Pictures: `review/model_02_*.png`,
+Accepted by the user (STOP 1): a brown bear made of the black bear, from right to left, this size. `check_model.py` (pictures and measurements, a minute) and `path.py --number NN`. Pictures: `review/model_02_*.png`,
 `path_from_above_01.png` and `sizes_in_forest_01.png` (the model's outline from its included walk, plain brown, moved to three places).
 
 - `BEAR_DEMO.fbx`, 9.5 MB, one mesh, 13,640 triangles, 2048 px colour texture, 296 bones, most of them only end pieces. The names are as in the hare.
