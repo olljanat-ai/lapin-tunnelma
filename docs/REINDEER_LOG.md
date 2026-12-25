@@ -4,7 +4,12 @@ A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PRO
 
 ## Stage 4: the app (2026-12-25)
 
-Not compiled and not tested yet: this computer has no Java, and GitHub Actions needs the new video in a media release first.
+Waits for the user's test on the TV (STOP 7). Commit `1e93287` compiles in GitHub Actions; it has not run on any device yet. Media: `media-v5`.
+
+To test: two visits of each animal, both changes of file, changing the scene during a visit, music of another app, and the softer forest.
+A debug build cannot show the random choice, the limit of two in a row or the real times. A broken video file is not tested either.
+
+The snowfall stays in Full HD (the user's decision). In 4K the three videos would not fit in the app: about 300-500 MB, an estimate.
 
 - `Scene.rare` is a list: hare and reindeer. An empty list works as before.
 - `VideoLoop` picks one at random for each visit, the same one at most twice in a row, also when the scene changes in between. Times as before.

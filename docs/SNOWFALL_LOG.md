@@ -5,6 +5,8 @@ Realistic forest in `blender/snowfall`, for the `snowfall` video.
 **Finished:** `review/final_02.mp4` was accepted (STOP 4) and is `snowfall.mp4` in the app since `media-v2`. Accepted before it: the tree plan (STOP 1), a combining
 tool in C, the look of `review/still_15.png` (STOP 2), the movement and **more snow**, amount 1.7 (STOP 3). The user installed gcc 16.2 (WinLibs, UCRT) for it.
 
+Since `media-v5` the app has the same frames at 12 Mbit/s, 42 MB, to make room for the reindeer: see `docs/REINDEER_LOG.md`, stage 3.
+
 ## Stage 3: full video (2026-12-24)
 
 `review/final_02.mp4`: 1920x1080, 900 frames, 30 s, H.264 High 4.1, no sound, 66.6 MB. All media in the app would be 93 MB.
