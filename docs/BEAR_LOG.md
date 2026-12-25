@@ -36,9 +36,22 @@ The file goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
 - The visit: walks slowly out of the trees, stops, lifts its nose and sniffs, looks round, walks on. Frames 1-30 and 871-900 equal the snowfall.
 - Differs from the reindeer: the whole sole of the hind foot is on the ground, broad paws with claws, low head, rolling heavy walk, loose long fur.
 
+## Stage 2, first half: the movement alone (2026-12-25)
+
+Waits for the user (STOP 4). Preview: `review/move_02.mp4`, seconds 5-25 of the visit, with a camera that follows the bear, thicker and fewer hairs, and no forest.
+
+- `move.py` (under a minute) calculates all 900 frames and writes `cache/motion.npz`. `preview.py --folder NAME` draws them, `--sheet` puts them in one picture.
+- Each footfall has a fixed place on the snow. The body does the model's own walk, and each leg is bent so that its foot stays on its place and follows
+  the bumps. When it stops, one hind foot steps up to the standing pose.
+- The visit: seen 1.0-28.2 s, stops at 12.9 s, lifts its nose and sniffs, turns its head towards the camera, looks ahead, and walks on at 16.8 s.
+- Measured: feet slide 3 mm (middle value), 31 mm at most, less than 3 pixels at 1920. Never fewer than two feet on the ground. In 1 % of the cases a foot
+  is more than 4 cm from its planned place, 7 cm at most, because the leg is too short.
+- Eevee does not show the fur, although the same way worked for the reindeer. Cycles with 10 samples: 1.8 s a frame alone. Three at the same time are
+  slower, 2.7 s a frame together.
+
 ## Stage 1B: three stills in the forest (2026-12-25)
 
-Waits for the user (STOP 3). `stills.py --folder NAME`, then `snowfall_hare.exe` (unchanged) with frames 134 424 685. Pictures: `review/forest_04_*.png`
+Accepted by the user (STOP 3). `stills.py --folder NAME`, then `snowfall_hare.exe` (unchanged) with frames 134 424 685. Pictures: `review/forest_04_*.png`
 (comes, sniffs, leaves, and all three enlarged four times). The layers take 84 s at 128 samples.
 
 - Size at 1920: 105 x 80 pixels when it comes (15.8 m away, half turned to the camera), 144 x 91 in the middle (14.6 m), 135 x 92 when it leaves (14.8 m).
