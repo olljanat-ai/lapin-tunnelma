@@ -2,7 +2,8 @@
 
 A white mountain hare that visits the snowfall scene now and then: `snowfall_hare.mp4`, made in `blender/forest_hare`.
 
-Since `media-v5` the video is 42 MB at 12 Mbit/s, from the same frames, and a reindeer visits by turns with the hare: see `docs/REINDEER_LOG.md`.
+Since `media-v8` all snowfall videos are 28 MB at 7.7 Mbit/s, from the same frames: see `docs/FOX_LOG.md`.
+From `media-v5` to `media-v7` the video was 42 MB at 12 Mbit/s, from the same frames, and a reindeer visits by turns with the hare: see `docs/REINDEER_LOG.md`.
 To remove only the hare, delete its file and its name in the snowfall line of `Scene.java`, and publish the media again.
 
 ## Stages 2-4: movement, video, app (2026-12-24)
