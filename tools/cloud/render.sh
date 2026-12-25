@@ -16,7 +16,9 @@ prepare() {
   ((first <= last && last <= 900)) || stop "The frames must be between 1 and 900."
   [[ $SAMPLES =~ ^[1-9][0-9]{0,3}$ ]] || stop "Samples must be a number."
   [[ $FIRE =~ ^[A-Za-z0-9_-]+$ ]] || stop "Not a folder name: $FIRE"
-  [[ $MAX_HOURS =~ ^([1-9]|1[0-9]|20)$ ]] || stop "max_hours must be 1-20."
+  [[ $MAX_HOURS =~ ^([1-9]|[1-3][0-9]|4[0-8])$ ]] || stop "max_hours must be 1-48."
+
+  [[ $REGION != europe-north1 || $GPU == "RTX PRO 6000" ]] || stop "Google has no $GPU in $REGION. Choose europe-west4."
 
   # Without its files Blender would wait or fail on an expensive machine, so look for them first.
   local assets="gs://$BUCKET/assets/blender" path simulated
@@ -27,7 +29,7 @@ prepare() {
   ((simulated >= 960)) || stop "The simulation $FIRE has $simulated frames in the bucket, and 960 are needed."
 
   # Pictures made with different settings must not end up in the same video.
-  local settings="samples=$SAMPLES fire=$FIRE" old
+  local settings="size=$SIZE samples=$SAMPLES fire=$FIRE" old
   if exists "$JOB/settings.txt"; then
     old=$(gcloud storage cat "$JOB/settings.txt")
     [[ $old == "$settings" ]] || stop "$NAME was started with other settings ($old). Choose a new name."
@@ -42,20 +44,26 @@ prepare() {
 }
 
 create() { # number of the machine
-  local n=$1 zone out left disk=pd-balanced options=(--provisioning-model=STANDARD)
+  local n=$1 zone out left preset=tv4k options
+  case $GPU in
+    V100) options=(--machine-type=n1-highmem-8 "--accelerator=type=nvidia-tesla-v100,count=1" --boot-disk-type=pd-balanced) ;;
+    L4) options=(--machine-type=g2-standard-16 --boot-disk-type=pd-balanced) ;;
+    "RTX PRO 6000") options=(--machine-type=g4-standard-48 --boot-disk-type=hyperdisk-balanced) ;;
+    *) stop "Unknown GPU: $GPU" ;;
+  esac
+  [[ $SIZE == 4K ]] || preset=tv
   left=$((DEADLINE - $(date +%s)))
   ((left > 600)) || stop "The time limit is over. Run again with the same name to continue."
-  [[ $SPOT == true ]] && options=(--provisioning-model=SPOT)
-  [[ $MACHINE == g4-* ]] && disk=hyperdisk-balanced
+  if [[ $SPOT == true ]]; then options+=(--provisioning-model=SPOT); else options+=(--provisioning-model=STANDARD); fi
   for zone in "$REGION"-{a,b,c,d}; do
-    if out=$(gcloud compute instances create "render-$NAME-$n" --zone="$zone" --machine-type="$MACHINE" \
+    if out=$(gcloud compute instances create "render-$NAME-$n" --zone="$zone" \
       "${options[@]}" --instance-termination-action=DELETE --max-run-duration="${left}s" \
       --maintenance-policy=TERMINATE --no-restart-on-failure \
       --image-family=ubuntu-2404-lts-amd64 --image-project=ubuntu-os-cloud \
-      --boot-disk-type="$disk" --boot-disk-size=100GB \
+      --boot-disk-size=100GB \
       --service-account="render-vm@$PROJECT.iam.gserviceaccount.com" --scopes=cloud-platform \
       --labels="render=$NAME" --metadata-from-file=startup-script=tools/cloud/vm.sh \
-      --metadata="job=$JOB,run=$RUN,number=$n,machines=$VMS,frames=$FRAMES,samples=$SAMPLES,fire=$FIRE" 2>&1); then
+      --metadata="job=$JOB,run=$RUN,number=$n,machines=$VMS,frames=$FRAMES,samples=$SAMPLES,fire=$FIRE,preset=$preset" 2>&1); then
       echo "Machine $n started in $zone"
       return
     fi
@@ -64,7 +72,7 @@ create() { # number of the machine
     # Not just "permission": Google says that about zones that do not exist, too.
     grep -qE "Required '[^']+' permission" <<<"$out" && stop "Google refused to create the machine: see above."
   done
-  echo "No free $MACHINE in $REGION now. Trying again soon."
+  echo "No free $GPU in $REGION now. Trying again soon."
 }
 
 watch() {
@@ -120,7 +128,7 @@ result() {
     echo "::warning::Some textures were not found. Look at first.png carefully."
   fi
   grep -hE "^Frame [0-9]+: " result/*.log 2>/dev/null |
-    awk '{ s += $3; n++ } END { if (n) printf "%d frames in this run, %.0f s each on average (two are rendered at once on G4)\n", n, s / n }' |
+    awk '{ s += $3; n++ } END { if (n) printf "%d frames in this run, %.0f s each on average (two are rendered at once on RTX PRO 6000)\n", n, s / n }' |
     tee -a "$GITHUB_STEP_SUMMARY"
   ls result/*.mp4
 }

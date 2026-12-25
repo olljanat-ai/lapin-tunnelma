@@ -1,4 +1,4 @@
-# Renders the campfire in 4K on Google Cloud and always removes the machines. See docs/CLOUD_RENDER.md.
+# Renders the campfire on Google Cloud and always removes the machines. See docs/CLOUD_RENDER.md.
 name: Render campfire in the cloud
 on:
   workflow_dispatch:
@@ -20,9 +20,17 @@ on:
         required: true
         default: flames_slow
       machine:
-        description: g4-standard-48 is RTX PRO 6000, g2-standard-16 is the slower L4
+        description: GPU. V100 is the slowest
         type: choice
-        options: [g4-standard-48, g2-standard-16]
+        options: [V100, L4, RTX PRO 6000]
+      region:
+        description: Region of the GPU. V100 and L4 are not in europe-north1. The bucket may be elsewhere
+        type: choice
+        options: [europe-west4, europe-north1]
+      size:
+        description: Size of the picture. 4K takes four times as long as Full HD
+        type: choice
+        options: [4K, Full HD]
       spot:
         description: Spot machines (cheaper, may be interrupted and started again)
         type: boolean
@@ -32,7 +40,7 @@ on:
         type: choice
         options: ['1', '2', '3', '4']
       max_hours:
-        description: Google deletes every machine after this many hours (1-20)
+        description: Google deletes every machine after this many hours (1-48)
         required: true
         default: '2'
 
@@ -45,13 +53,14 @@ concurrency:
 
 env:
   PROJECT: ${{ vars.GCP_PROJECT }}
-  REGION: ${{ vars.GCP_REGION }}
+  REGION: ${{ inputs.region }}
   BUCKET: ${{ vars.GCP_BUCKET }}
   NAME: ${{ inputs.name }}
   FRAMES: ${{ inputs.frames }}
   SAMPLES: ${{ inputs.samples }}
   FIRE: ${{ inputs.fire }}
-  MACHINE: ${{ inputs.machine }}
+  GPU: ${{ inputs.machine }}
+  SIZE: ${{ inputs.size }}
   SPOT: ${{ inputs.spot }}
   VMS: ${{ inputs.vms }}
   MAX_HOURS: ${{ inputs.max_hours }}
@@ -83,7 +92,7 @@ jobs:
     strategy:
       max-parallel: 1
       matrix:
-        turn: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        turn: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
     env:
       RUN: ${{ needs.prepare.outputs.run }}
       DEADLINE: ${{ needs.prepare.outputs.deadline }}
