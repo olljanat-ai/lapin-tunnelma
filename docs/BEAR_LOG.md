@@ -36,6 +36,27 @@ The file goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
 - The visit: walks slowly out of the trees, stops, lifts its nose and sniffs, looks round, walks on. Frames 1-30 and 871-900 equal the snowfall.
 - Differs from the reindeer: the whole sole of the hind foot is on the ground, broad paws with claws, low head, rolling heavy walk, loose long fur.
 
+## Stage 0: the model and the path (2026-12-25)
+
+Waits for the user (STOP 1). `check_model.py` (pictures and measurements, a minute) and `path.py --number NN`. Pictures: `review/model_02_*.png`,
+`path_from_above_01.png` and `sizes_in_forest_01.png` (the model's outline from its included walk, plain brown, moved to three places).
+
+- `BEAR_DEMO.fbx`, 9.5 MB, one mesh, 13,640 triangles, 2048 px colour texture, 296 bones, most of them only end pieces. The names are as in the hare.
+- **It is an American black bear**: the texture, and the movement is called `BlackBear_Idle`. For a brown bear: a hump at the shoulders (the back is now level
+  there and highest at the rump), a dished and broader face, smaller and rounder ears, thicker neck and legs with long fur, brown colour.
+- Two movements at 24 fps: standing (541 frames) and `WalkFast_F` (31 frames). In the walk each foot is down 37-40 % of the time by a 1.5 cm limit.
+- The movements set the scale of the bones, so the size is given by a parent object. `model_01` is at full size and cut off: ignore it.
+- At 0.60 of the model: 1.74 m long, 1.07 m high with the ears, back 1.02-1.06 m, 0.59 m wide. Its walk is then 1.13 m/s without sliding.
+- Path: the reindeer's, with the bend from the branch. 14.6-15.2 m away, so the bear is 137-143 pixels long at 1920 (the plan said 165, at 13 m).
+  The distance from the wider body to the branches is not measured yet.
+
+| Direction | Seen | Stops | Last visible tracks |
+|---|---|---|---|
+| Left to right, as the hare and the reindeer | 1.4-28.6 s | 12.9-17.1 s | 27.6 s, x 12.1 |
+| **Right to left** (recommended) | 1.0-28.2 s | 12.7-16.9 s | 26.7 s, x -10.2 |
+
+Right to left is a change from the other visitors, and the last tracks get about a second more to fill, on ground that shows them less.
+
 ## Credits
 
 `docs/CREDITS.md` and the store texts list only what is in the current app, so these are added in stage 4, together with the video. Until then the
