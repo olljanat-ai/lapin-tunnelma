@@ -1,8 +1,8 @@
 # Handover: videos in an asset pack
 
-**Still not done (2026-12-25).** The fox and the lynx were fitted in by lowering the bit rate of all snowfall videos from 12 to 7.7 Mbit/s
+**Still not done (2026-12-25).** The fox was fitted in, with room for one more, by lowering the bit rate of all snowfall videos from 12 to 7.7 Mbit/s
 (`docs/FOX_LOG.md`), because "don't ask" mode refused the files of this change. With this change the snowfall can go back to 12 Mbit/s: the videos of
-`media-v7` and the frames in `blender/*/out` are still there. The next new video will not fit without it. `Scene.java`
+`media-v7` and the frames in `blender/*/out` are still there. After one more 28 MB video nothing fits without it. `Scene.java`
 and `VideoLoop.java` have changed since this was written: there is also `Scene.SELDOM`, which becomes a `String` too.
 
 For the session that takes this over. **Nothing below is applied, compiled or tested yet.** Read `CLAUDE.md`, `docs/MEDIA.md` and

@@ -1,7 +1,8 @@
 # Fox log
 
-A red fox that visits the snowfall scene: `snowfall_fox.mp4`, made in `blender/forest_fox`. The user asked for the fox and the lynx (`docs/LYNX_LOG.md`)
-on 2026-12-25 and accepted all stages and both releases in advance. **Not seen on a TV yet**, and the user has not watched the video before the release.
+A red fox that visits the snowfall scene: `snowfall_fox.mp4`, made in `blender/forest_fox`. The user asked for a fox and a lynx on
+2026-12-25. **The fox was accepted ("looks good") and goes in the next app release.** The lynx did not look realistic enough and is **on hold**: it is
+only in the branch `lynx-visit` (PR #18) and in `media-v9`, and is not in the app. Do not merge or continue it before the user asks.
 
 ## Choices
 
@@ -44,5 +45,6 @@ picture does not change when an animal comes:
 - 28.2 MB each instead of 42.1 MB. Room for six.
 - At 7.4 Mbit/s the SSIM of the brightness was 0.951, against 0.966 at 12 Mbit/s: flakes in front of the far forest are a little softer. `-tune ssim` gives a
   better number (0.957) but looks mushy, so it is not used.
-- **The user has not compared this on the TV.** The larger videos stay in `media-v7`. The real cure is the asset pack, `docs/ASSET_PACK.md`: then all
+- With the fox but not the lynx there is room for about 9 Mbit/s. That needs a new encoding of all five and a new media release.
+- The user has not said whether the lower rate was compared on the TV. The larger videos stay in `media-v7`. The real cure is the asset pack, `docs/ASSET_PACK.md`: then all
   can go back to 12 Mbit/s.
