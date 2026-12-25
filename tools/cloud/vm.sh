@@ -11,7 +11,7 @@ mkdir -p "$WORK"
 exec > >(tee -a $WORK/log.txt) 2>&1
 setting() { curl -fsS -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/attributes/$1"; }
 JOB=$(setting job) RUN=$(setting run) N=$(setting number) MACHINES=$(setting machines)
-FRAMES=$(setting frames) SAMPLES=$(setting samples) FIRE=$(setting fire)
+FRAMES=$(setting frames) SAMPLES=$(setting samples) FIRE=$(setting fire) PRESET=$(setting preset)
 RUNDIR=$JOB/runs/$RUN
 ASSETS=${JOB%/renders/*}/assets/blender
 
@@ -77,7 +77,7 @@ if ((${#mine[@]})); then
   # --- Render. The glow and grain are added on the CPU, so two Blenders keep a large card busy ---
   render() {
     $WORK/blender/blender --background --factory-startup --disable-autoexec --offline-mode --python-exit-code 1 \
-      --python tools/win/gpu.py --python blender/campfire/scene.py -- --preset tv4k --samples "$SAMPLES" \
+      --python tools/win/gpu.py --python blender/campfire/scene.py -- --preset "$PRESET" --samples "$SAMPLES" \
       --fire "$FIRE" --loop 900 --out $WORK/frames --frames "$@" 2>&1 |
       while IFS= read -r line; do
         [[ $line == Fra:* ]] || echo "$line"
@@ -108,9 +108,9 @@ done
 gcloud storage rsync --no-user-output-enabled "$JOB/frames" $WORK/frames
 apt-get update -q
 apt-get -o DPkg::Lock::Timeout=300 install -yq ffmpeg
-# Close to lossless: this is the original from which the Full HD video is made.
+# Close to lossless: the video of the app is made from this.
 ffmpeg -y -hide_banner -nostats -framerate 30 -start_number "$first" -i $WORK/frames/%04d.png -frames:v "$count" \
   -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709" \
-  -an -c:v libx264 -profile:v high -preset medium -crf 12 -g 60 -movflags +faststart "$WORK/campfire_4k.mp4"
-gcloud storage cp $WORK/campfire_4k.mp4 "$RUNDIR/"
+  -an -c:v libx264 -profile:v high -preset medium -crf 12 -g 60 -movflags +faststart "$WORK/campfire_$PRESET.mp4"
+gcloud storage cp "$WORK/campfire_$PRESET.mp4" "$RUNDIR/"
 gcloud storage cp "$WORK/frames/$(printf %04d "$first").png" "$RUNDIR/first.png"

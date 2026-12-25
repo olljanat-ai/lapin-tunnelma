@@ -1,6 +1,6 @@
 # Rendering the campfire on Google Cloud
 
-The workflow `Render campfire in the cloud` starts a GPU machine, renders in 3840x2160, gives the video as an
+The workflow `Render campfire in the cloud` starts a GPU machine, renders in 4K or Full HD, gives the video as an
 artifact and deletes the machine. Only the campfire needs this: other scenes are rendered once as stills.
 
 - Finished frames go to a private bucket at once. A stopped render continues with a new run and **the same name**.
@@ -12,8 +12,8 @@ artifact and deletes the machine. Only the campfire needs this: other scenes are
 ## Set up once
 
 1. In Google Cloud, use a paid billing account (a Free Trial account cannot use GPUs) and set a budget alert.
-2. **IAM & Admin > Quotas**, for the region `europe-west4`: ask for 1 "RTX PRO 6000" GPU, and the same for preemptible (Spot).
-   Ask for 1 in "GPUs (all regions)" too. More machines at once need more.
+2. **IAM & Admin > Quotas**: 1 GPU of the wanted kind in the wanted region, and 1 in "GPUs (all regions)". Spot machines may need
+   the "Preemptible" quota of the same GPU. More machines at once need more.
 3. Open Cloud Shell and run this. Change the first two lines:
 
 ```bash
@@ -51,13 +51,24 @@ gcloud iam service-accounts add-iam-policy-binding github-render@$PROJECT.iam.gs
   --member=principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/$REPO
 
 echo "GCP_PROJECT      $PROJECT"
-echo "GCP_REGION       $REGION"
 echo "GCP_BUCKET       $BUCKET"
 echo "GCP_WIF_PROVIDER projects/$NUMBER/locations/global/workloadIdentityPools/github/providers/lapin"
 ```
 
-4. Add the four printed lines in GitHub: **Settings > Secrets and variables > Actions > Variables**. None of them is a password.
+4. Add the three printed lines in GitHub: **Settings > Secrets and variables > Actions > Variables**. None of them is a password.
 5. The workflow file must be in `main`. GitHub does not show it before that.
+
+## Which GPU
+
+| Choice | Regions | Notes |
+|---|---|---|
+| V100 | `europe-west4`, not `europe-north1` | 16 GB, no ray tracing cores. Expect the speed of the RTX 4050 or less: use Full HD |
+| L4 | `europe-west4`, not `europe-north1` | 24 GB |
+| RTX PRO 6000 | both | 96 GB, by far the fastest |
+
+A quota in a region does not mean that Google has the GPU there. Not included: K80 is too old for Blender 5 and no longer rented,
+P100 is no longer in Google's list, and P4 is far slower than V100 with only 8 GB. V100 needs the 580 driver, which `vm.sh`
+installs: newer ones do not support it. The bucket can stay in another region: copying the files costs some cents.
 
 ## Send the files from the PC
 
@@ -78,8 +89,8 @@ gcloud storage rsync -r blender/campfire/cache/flames_slow/data "$to/campfire/ca
 **Actions > Render campfire in the cloud > Run workflow.**
 
 1. **Test:** frames `1-5`, `max_hours` 2. Look at `first.png` beside the accepted picture, and at the warnings of the run.
-   The summary shows the seconds for each frame. On the G4 two are rendered at once:
-   hours for the loop = seconds x 900 / 2 / 3600.
+   The summary shows the seconds for each frame: hours for the loop = seconds x 900 / 3600.
+   On the RTX PRO 6000 two are rendered at once, so it takes half of that.
 2. **Full loop:** the same name, frames `1-900`, and `max_hours` a few hours more than the estimate. Finished test frames are used.
 
 24 samples are the same as in the 720p preview. Four 4K pixels become one in Full HD, so the smaller video is cleaner than
@@ -88,8 +99,10 @@ If something fails, start a new run with the same name. Do not use "Re-run faile
 
 ## Full HD for the app
 
+A Full HD render is called `campfire_tv.mp4`; use the same command for it.
+
 ```
-ffmpeg -i campfire_4k.mp4 -vf "scale=1920:1080:flags=lanczos,format=yuv420p" -an -c:v libx264 -profile:v high -level 4.1 -preset fast -crf 19 -maxrate 5M -bufsize 10M -g 60 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart fire_far.mp4
+ffmpeg -i campfire_tv4k.mp4 -vf "scale=1920:1080:flags=lanczos,format=yuv420p" -an -c:v libx264 -profile:v high -level 4.1 -preset fast -crf 19 -maxrate 5M -bufsize 10M -g 60 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart fire_far.mp4
 ```
 
 Then `docs/MEDIA.md`. The film grain gets softer when the picture is made smaller, so compare on the TV.
