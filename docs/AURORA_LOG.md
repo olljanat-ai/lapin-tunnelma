@@ -10,6 +10,19 @@ doorless end, turned to the lake, and the look of `review/still_07.png` (STOP 2)
 The user decided that the video is made without `gcc`: `combine.py` (Python, inside Blender) replaces the planned
 `tools/render/aurora_lake.c`.
 
+## 4K test clip (2026-12-25)
+
+Waits for the user's comparison on the TV. `review/clip_4k_h265.mp4`, `clip_4k_h264.mp4` and `clip_fullhd.mp4` (cut from the app's video): the same first
+5 seconds. `review/clip_compare.png`: Full HD enlarged on the left, 4K on the right.
+
+- `combine.py --preset tv4k --video final_4k --seconds 30 --limit 18 --workers 8`: the first 150 frames of the real video. Without `--limit` it continues.
+- One copy: 30 s a frame, 4.2 GB of memory at most. Eight copies: 63 s a frame each, 8.1 s together (144 frames in 1,162 s). All 900: 2 h 1 min, the
+  750 that are missing: 1 h 41 min. CPU only.
+- CRF 19: H.265 4.3 Mbit/s, about 16 MB for 30 s. H.264 8.3 Mbit/s, about 31 MB.
+- The 4K landscape is sharper: twigs, logs, cracks in the ice. The stars are fainter than in Full HD, because `draw_stars` dims every star wider than
+  0.75 pixels, and in 4K all are. Correct this before the full render, and draw all 900 frames again.
+- Not tested: the app with a 4K video, and TVs that cannot play it.
+
 ## Stage 3: full video (2026-12-24)
 
 - `scene.py --preset tv4k`: view A 225 s, view B 130 s, 160 samples; fits in 6 GB. `cache/final/` is 390 MB and not in

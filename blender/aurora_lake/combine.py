@@ -311,6 +311,30 @@ def zooms(picture, number):
         write(os.path.join(zoom, f"{number}_{name}.png"), part.repeat(times, 0).repeat(times, 1))
 
 
+def memory():
+    """Peak memory of this copy, and the free and total memory of the computer: how many copies fit? Windows only."""
+    if os.name != "nt":
+        return "memory unknown"
+    import ctypes
+    size = ctypes.c_size_t
+
+    class Used(ctypes.Structure):
+        _fields_ = [("cb", ctypes.c_ulong), ("faults", ctypes.c_ulong)] + [(n, size) for n in (
+            "peak", "now", "a", "b", "c", "d", "pagefile", "peak_pagefile")]
+
+    class All(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in (
+            "total", "free", "a", "b", "c", "d", "e")]
+
+    used, every = Used(), All()
+    used.cb, every.length = ctypes.sizeof(used), ctypes.sizeof(every)
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel.K32GetProcessMemoryInfo(ctypes.c_void_p(kernel.GetCurrentProcess()), ctypes.byref(used), used.cb)
+    kernel.GlobalMemoryStatusEx(ctypes.byref(every))
+    return f"memory: this copy {used.peak / 2 ** 30:.1f} GB at most, computer {every.free / 2 ** 30:.1f} of {every.total / 2 ** 30:.1f} GB free"
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
 
@@ -357,7 +381,7 @@ def main():
     begin = time.time()
     for n in todo:
         write(os.path.join(out, f"{n + 1:04d}.png"), scene.draw(n / count, seconds, n)[0])
-    print(f"part {part}: {len(todo)} frames, {(time.time() - begin) / max(len(todo), 1):.2f} s a frame")
+    print(f"part {part}: {len(todo)} frames, {(time.time() - begin) / max(len(todo), 1):.2f} s a frame, {memory()}")
 
 
 if __name__ == "__main__":
