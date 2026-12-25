@@ -2,9 +2,20 @@
 
 A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PROMPT.md`, made in `blender/forest_reindeer`.
 
+## Stage 4: the app (2026-12-25)
+
+Not compiled and not tested yet: this computer has no Java, and GitHub Actions needs the new video in a media release first.
+
+- `Scene.rare` is a list: hare and reindeer. An empty list works as before.
+- `VideoLoop` picks one at random for each visit, the same one at most twice in a row, also when the scene changes in between. Times as before.
+- A file that cannot be opened, or has other settings, is left out. If one stops the player, the video starts again without that one only.
+- A debug build never shows the same one twice in a row: the first visit after 15-20 s, the next 45-50 s after it, each at the next loop point.
+- The log line `Rare video snowfall_reindeer` tells which one is played (`app.ps1 log`).
+
 ## Stage 3: full size, and how large the files may be (2026-12-25)
 
-Waits for the user's choice at STOP 6. Frames: `snowfall_hare.exe <scene.bin> 1920 30 1.7 blender/forest_reindeer/out/final layers=blender/forest_reindeer/cache/visit_02`.
+The user chose H.264 at 12 Mbit/s (STOP 6). The three `size_*_h264_12.mp4` files are the final videos: `snowfall.mp4`, `snowfall_hare.mp4` and
+`snowfall_reindeer.mp4` of `media-v5`. The older, larger ones stay in `media-v4`. Frames: `snowfall_hare.exe <scene.bin> 1920 30 1.7 blender/forest_reindeer/out/final layers=blender/forest_reindeer/cache/visit_02`.
 No new render: the layers are made at the scale of 3840x2160. Frames 1-30 and 871-900 are identical to those in `blender/snowfall/out/final`.
 
 Test videos: `review/size_<snowfall|hare|reindeer>_<h264|h265>_<Mbit/s>.mp4`, all from the original frames. H.264 with the settings of the snowfall

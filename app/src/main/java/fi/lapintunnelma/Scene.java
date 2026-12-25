@@ -13,16 +13,12 @@ final class Scene {
     /** Names of the variants, or null when the scene has only one. */
     final int[] variants;
     /**
-     * A video that is played now and then instead of the normal one, or 0. It must have the same length and
-     * encoding settings, and begin and end with the same pictures.
+     * Videos of which one is played now and then instead of the normal one. May be empty. They must have the same
+     * length and encoding settings as the normal one, and begin and end with the same pictures.
      */
-    final int rare;
+    final int[] rare;
 
-    private Scene(String id, int name, int[] videos, int[] variants) {
-        this(id, name, videos, variants, 0);
-    }
-
-    private Scene(String id, int name, int[] videos, int[] variants, int rare) {
+    private Scene(String id, int name, int[] videos, int[] variants, int... rare) {
         this.rare = rare;
         this.id = id;
         this.name = name;
@@ -36,6 +32,6 @@ final class Scene {
             new Scene("fire", R.string.scene_fire,
                     new int[]{R.raw.fire_far}, null),
             new Scene("snowfall", R.string.scene_snowfall,
-                    new int[]{R.raw.snowfall}, null, R.raw.snowfall_hare),
+                    new int[]{R.raw.snowfall}, null, R.raw.snowfall_hare, R.raw.snowfall_reindeer),
     };
 }

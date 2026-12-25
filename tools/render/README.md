@@ -7,6 +7,7 @@ the falling snow in front of the Blender forest.
 |---|---|
 | `snowfall_real.c` | the frames of `snowfall.mp4`, from the forest of `blender/snowfall`. Encoding: `docs/SNOWFALL_LOG.md` |
 | `snowfall_hare.c` | the frames of `snowfall_hare.mp4`: the same, with the hare of `blender/forest_hare`. See `docs/HARE_LOG.md` |
+| `reindeer.c` | the reindeer and her calf as models for `blender/forest_reindeer`. `snowfall_hare.c` draws the frames of `snowfall_reindeer.mp4` too. See `docs/REINDEER_LOG.md` |
 | `snowfall.c` | the old snowfall video of `media-v1`, no longer used |
 | `icon.c` | the app icon: `./icon test 0`. The launcher background is the whole picture, the other icons its middle 760 x 760. No bought or downloaded models: the spruce license forbids use in a logo |
 

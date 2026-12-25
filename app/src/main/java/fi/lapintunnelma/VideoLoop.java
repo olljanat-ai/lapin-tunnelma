@@ -12,6 +12,10 @@ import android.view.Surface;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Plays a video resource forever with no pause at the loop point. MediaPlayer empties and restarts its
@@ -19,9 +23,9 @@ import java.nio.ByteBuffer;
  * never notices the end of the file, because the timestamps keep growing.
  * The file must have no sound track and must start with a key frame.
  *
- * A scene may also have a rare video. Now and then it is played once instead of the normal one, in the same
- * way: its first frame follows the last frame of the normal video. If that is not possible, only the normal
- * video is played.
+ * A scene may also have rare videos. Now and then one of them is played once instead of the normal one, in the
+ * same way: its first frame follows the last frame of the normal video. One that cannot be played is left out,
+ * and the others go on.
  */
 final class VideoLoop {
     /** Both are called on the thread of the given handler. */
@@ -38,14 +42,21 @@ final class VideoLoop {
     /** When a frame is later than this, the clock is moved instead of hurrying to catch up. */
     private static final long LATE_NS = 50_000_000;
 
-    // Shortest and longest wait for the rare video, in seconds. It then starts at the next loop point, up to 30 s
+    // Shortest and longest wait for a rare video, in seconds. It then starts at the next loop point, up to 30 s
     // later: 3-5 minutes after the start, and 8-12 minutes after the last time. Debug builds do not wait for long.
     private static final int[] FIRST_WAIT = BuildConfig.DEBUG ? new int[]{15, 20} : new int[]{180, 270};
     private static final int[] NEXT_WAIT = BuildConfig.DEBUG ? new int[]{45, 50} : new int[]{480, 690};
 
+    /** The same rare video is played at most this many times in a row. A debug build always takes another one. */
+    private static final int MOST_IN_A_ROW = BuildConfig.DEBUG ? 1 : 2;
+
+    // The rare video played last, and how many times in a row. Remembered when the scene changes.
+    // Used only by the video thread, and there is one at a time.
+    private static int lastRare;
+    private static int timesInARow;
+
     private final Context context;
     private final int resource;
-    private final int rareResource;
     private final Surface surface;
     private final int startMs;
     private final Handler handler;
@@ -56,23 +67,26 @@ final class VideoLoop {
 
     // Used only by the video thread.
     private MediaExtractor normal;
-    /** Null when the scene has no rare video, or it cannot be used. */
-    private MediaExtractor rare;
-    /** The one of the two that is being played. */
+    /** The rare videos that can still be used. */
+    private final List<Integer> rareResources = new ArrayList<>();
+    /** The same videos, opened, by resource. */
+    private final Map<Integer, MediaExtractor> rare = new HashMap<>();
+    /** The one of all these that is being played. */
     private MediaExtractor file;
-    private boolean rareUsed;
+    /** The rare video that this player has played last, or 0. */
+    private int rareUsed;
     private long rareAtMs;
     private long offsetUs;
     private long firstUs;
     private long lastUs;
     private int frames;
 
-    /** rareResource is 0 when the scene has no rare video. */
-    VideoLoop(Context context, int resource, int rareResource, Surface surface, int startMs,
+    /** rareVideos is empty when the scene has none. */
+    VideoLoop(Context context, int resource, int[] rareVideos, Surface surface, int startMs,
               Handler handler, Listener listener) {
         this.context = context.getApplicationContext();
         this.resource = resource;
-        this.rareResource = rareResource;
+        for (int video : rareVideos) rareResources.add(video);
         this.surface = surface;
         this.startMs = startMs;
         this.handler = handler;
@@ -98,24 +112,27 @@ final class VideoLoop {
     }
 
     private void run() {
-        try {
+        int fromMs = startMs;
+        while (running) {
             try {
-                playFiles(rareResource, startMs);
+                playFiles(fromMs);
             } catch (IOException | RuntimeException e) {
-                if (!running || !rareUsed) throw e;
-                // This TV cannot change from one file to the other: start again with the normal video only.
-                Log.w(TAG, "The rare video stopped the player, going on without it", e);
-                playFiles(0, 0);
-            }
-        } catch (IOException | RuntimeException e) {
-            if (running) {
-                Log.e(TAG, "Cannot play video", e);
-                handler.post(() -> listener.onVideoError(this));
+                if (!running) return;
+                if (rareUsed == 0) {
+                    Log.e(TAG, "Cannot play video", e);
+                    handler.post(() -> listener.onVideoError(this));
+                    return;
+                }
+                // Start again without the rare video that was played last. The others may still work.
+                Log.w(TAG, "A rare video stopped the player, going on without it", e);
+                rareResources.remove(Integer.valueOf(rareUsed));
+                rareUsed = 0;
+                fromMs = 0;
             }
         }
     }
 
-    private void playFiles(int rareVideo, int fromMs) throws IOException {
+    private void playFiles(int fromMs) throws IOException {
         MediaCodec decoder = null;
         normal = new MediaExtractor();
         file = normal;
@@ -123,7 +140,7 @@ final class VideoLoop {
         frames = 0;
         try {
             MediaFormat format = open(normal, resource);
-            if (rareVideo != 0) openRare(rareVideo, format);
+            openRare(format);
             decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
             decoder.configure(format, surface, null, 0);
             decoder.start();
@@ -211,17 +228,23 @@ final class VideoLoop {
 
     /** Goes to the start of the next file, usually the same one again, and reads its first frame. */
     private int startNext(ByteBuffer buffer) throws IOException {
-        if (rare != null && file == normal && SystemClock.elapsedRealtime() >= rareAtMs) {
-            rareUsed = true;
-            int size = readFirst(rare, buffer);
+        if (!rare.isEmpty() && file == normal && SystemClock.elapsedRealtime() >= rareAtMs) {
+            planRare(NEXT_WAIT);
+            int video = chooseRare();
+            rareUsed = video;
+            MediaExtractor chosen = rare.get(video);
+            int size = readFirst(chosen, buffer);
             if (size >= 0) {
-                Log.i(TAG, "Rare video");
-                file = rare;
-                planRare(NEXT_WAIT);
+                Log.i(TAG, "Rare video " + context.getResources().getResourceEntryName(video));
+                timesInARow = video == lastRare ? timesInARow + 1 : 1;
+                lastRare = video;
+                file = chosen;
                 return size;
             }
-            Log.w(TAG, "Cannot read the rare video");
-            closeRare();
+            Log.w(TAG, "Cannot read a rare video");
+            rare.remove(video).release();
+            rareResources.remove(Integer.valueOf(video));
+            rareUsed = 0;
         }
         file = normal;
         int size = readFirst(normal, buffer);
@@ -234,27 +257,37 @@ final class VideoLoop {
         return file.readSampleData(buffer, 0);
     }
 
-    // ---- The rare video ----
+    // ---- The rare videos ----
 
-    /** Opened before it is needed. It is left out when the decoder would have to be set up again for it. */
-    private void openRare(int resource, MediaFormat format) {
-        rare = new MediaExtractor();
-        try {
-            MediaFormat other = open(rare, resource);
-            if (sameSetup(format, other)) {
-                // The decoder's buffers must have room for the largest frame of both files.
-                String key = MediaFormat.KEY_MAX_INPUT_SIZE;
-                if (format.containsKey(key) && other.containsKey(key)) {
-                    format.setInteger(key, Math.max(format.getInteger(key), other.getInteger(key)));
+    /** Opened before they are needed. One is left out when the decoder would have to be set up again for it. */
+    private void openRare(MediaFormat format) {
+        for (int video : rareResources) {
+            MediaExtractor one = new MediaExtractor();
+            try {
+                MediaFormat other = open(one, video);
+                if (sameSetup(format, other)) {
+                    // The decoder's buffers must have room for the largest frame of all files.
+                    String key = MediaFormat.KEY_MAX_INPUT_SIZE;
+                    if (format.containsKey(key) && other.containsKey(key)) {
+                        format.setInteger(key, Math.max(format.getInteger(key), other.getInteger(key)));
+                    }
+                    rare.put(video, one);
+                    continue;
                 }
-                planRare(FIRST_WAIT);
-                return;
+                Log.w(TAG, "A rare video has different settings");
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "Cannot open a rare video", e);
             }
-            Log.w(TAG, "The rare video has different settings");
-        } catch (IOException | RuntimeException e) {
-            Log.w(TAG, "Cannot open the rare video", e);
+            one.release();
         }
-        closeRare();
+        planRare(FIRST_WAIT);
+    }
+
+    /** Any of them, but not the same one too many times in a row, unless it is the only one. */
+    private int chooseRare() {
+        List<Integer> choices = new ArrayList<>(rare.keySet());
+        if (choices.size() > 1 && timesInARow >= MOST_IN_A_ROW) choices.remove(Integer.valueOf(lastRare));
+        return choices.get((int) (Math.random() * choices.size()));
     }
 
     private static boolean sameSetup(MediaFormat a, MediaFormat b) {
@@ -271,7 +304,7 @@ final class VideoLoop {
     }
 
     private void closeRare() {
-        if (rare != null) rare.release();
-        rare = null;
+        for (MediaExtractor one : rare.values()) one.release();
+        rare.clear();
     }
 }

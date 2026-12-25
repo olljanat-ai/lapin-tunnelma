@@ -55,6 +55,11 @@ Uses the snowfall assets above, and this model.
 **The hare video is not covered by this project's MIT license, and may not be used commercially, because of the hare.** The app
 works without it.
 
+## Reindeer in the snowfall (`snowfall_reindeer`, made in `blender/forest_reindeer`)
+
+Uses the snowfall assets above. The reindeer and her calf are made by this project's own program, `tools/render/reindeer.c`. No bought
+or downloaded model. Photos and videos of real reindeer were only looked at and measured.
+
 ## Build tools
 
 `gradlew` and `gradle/wrapper` come from Gradle (Apache License 2.0).
