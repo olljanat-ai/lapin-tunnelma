@@ -8,6 +8,8 @@ rm -rf /render/ready /render/started /render/exit /render/frames
 touch /render/visited
 cat > /render/guard.sh <<EOF
 while sleep 60; do
+  # vast.ai may write its own list of keys over the one below.
+  grep -qF "$KEY" /root/.ssh/authorized_keys || echo "$KEY" >>/root/.ssh/authorized_keys
   now=\$(date +%s)
   if ((now > $DEADLINE || now - \$(stat -c %Y /render/visited) > 3600)); then
     curl -fsS -X DELETE -H "Authorization: Bearer $CONTAINER_API_KEY" "https://console.vast.ai/api/v0/instances/$CONTAINER_ID/"
@@ -17,6 +19,7 @@ EOF
 nohup bash /render/guard.sh >/render/guard.log 2>&1 &
 
 grep -qF "$KEY" /root/.ssh/authorized_keys 2>/dev/null || echo "$KEY" >>/root/.ssh/authorized_keys
+chown -R root:root /root/.ssh
 chmod 700 /root/.ssh
 chmod 600 /root/.ssh/authorized_keys
 touch /root/.no_auto_tmux
