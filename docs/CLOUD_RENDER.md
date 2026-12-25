@@ -58,6 +58,21 @@ echo "GCP_WIF_PROVIDER projects/$NUMBER/locations/global/workloadIdentityPools/g
 4. Add the three printed lines in GitHub: **Settings > Secrets and variables > Actions > Variables**. None of them is a password.
 5. The workflow file must be in `main`. GitHub does not show it before that.
 
+### If the bucket is made again
+
+A new bucket has no permissions, even with the old name. Give them again in Cloud Shell. This does no harm if they are already there:
+
+```bash
+PROJECT=my-project-id
+BUCKET=my-private-bucket-name
+for who in github-render render-vm; do
+  for role in roles/storage.objectAdmin roles/storage.legacyBucketReader; do
+    gcloud storage buckets add-iam-policy-binding gs://$BUCKET \
+      --member=serviceAccount:$who@$PROJECT.iam.gserviceaccount.com --role=$role
+  done
+done
+```
+
 ## Which GPU
 
 | Choice | Regions | Notes |
