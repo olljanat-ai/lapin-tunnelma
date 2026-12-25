@@ -1,16 +1,19 @@
 """Stage 0: lists what the downloaded model contains.
 
-./tools/win/blender.ps1 blender/forest_hare/inspect_model.py
+./tools/win/blender.ps1 blender/forest_hare/inspect_model.py [blender/forest_bear/cache/source/.../name.fbx]
 """
 import os
+import sys
 
 import bpy
 import numpy as np
 
 here = os.path.dirname(os.path.abspath(__file__))
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+model = os.path.abspath(args[0]) if args else os.path.join(here, "cache", "source", "source", "RABBIT_DEMO.fbx")
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete()
-bpy.ops.import_scene.fbx(filepath=os.path.join(here, "cache", "source", "source", "RABBIT_DEMO.fbx"))
+bpy.ops.import_scene.fbx(filepath=model)
 scene = bpy.context.scene
 print("fps", scene.render.fps, "unit scale", scene.unit_settings.scale_length)
 for o in bpy.data.objects:
