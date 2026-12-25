@@ -13,10 +13,10 @@ A brown bear that seldom visits the snowfall scene: `snowfall_bear.mp4`, made in
 ## The model
 
 [BEAR - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/bear-realistic-3d-model-demo-free-8ba2b39b31474ddd96d95d47119250b1),
-WildMesh 3D, 13,600 triangles, CC BY-NC: credit, **no commercial use**, like the hare. This is from a web search: check the licence on the page
-when downloading. Do not take "Realistic Bear 3D Model 2.0 (Demo)": its text says personal use only.
+WildMesh 3D, 13,600 triangles, CC Attribution-NonCommercial: credit, **no commercial use**, like the hare. The user saw the licence in the download
+window (2026-12-25). Take the original format, FBX, 17 MB. Do not take "Realistic Bear 3D Model 2.0 (Demo)": its text says personal use only.
 
-It goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
+The file goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
 
 1. `./tools/win/blender.ps1 blender/forest_hare/unpack.py forest_bear`
 2. `./tools/win/blender.ps1 blender/forest_hare/inspect_model.py <the .fbx in blender/forest_bear/cache/source>`
@@ -35,6 +35,33 @@ It goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
 - Alone, about 1.0 m at the shoulder and 1.8 m long, 13-15 m from the camera: about 165 pixels long at 13 m.
 - The visit: walks slowly out of the trees, stops, lifts its nose and sniffs, looks round, walks on. Frames 1-30 and 871-900 equal the snowfall.
 - Differs from the reindeer: the whole sole of the hind foot is on the ground, broad paws with claws, low head, rolling heavy walk, loose long fur.
+
+## Credits
+
+`docs/CREDITS.md` and the store texts list only what is in the current app, so these are added in stage 4, together with the video. Until then the
+bear is in `docs/ASSETS.md`. The download window does not show the version of the licence: check that it is 4.0, as for the hare.
+
+`docs/CREDITS.md`, after the hare:
+
+```markdown
+## Bear in the snowfall (`snowfall_bear`, made in `blender/forest_bear`)
+
+Uses the snowfall assets above, and this model.
+
+| Asset | Author | License |
+|---|---|---|
+| [BEAR - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/bear-realistic-3d-model-demo-free-8ba2b39b31474ddd96d95d47119250b1) (bear). Changed: fur, colour, shape, movement | WildMesh 3D | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+
+**The bear video is not covered by this project's MIT license, and may not be used commercially, because of the bear.** The app
+works without it.
+```
+
+`docs/STORE.md`, after the line about the hare, and the bear also under "Before release", where the hare is:
+
+- Finnish: `Karhun 3D-malli: ”BEAR - Realistic 3D Model (DEMO FREE)”, WildMesh 3D, CC BY-NC 4.0, muokattu.`
+- English: `Bear 3D model: "BEAR - Realistic 3D Model (DEMO FREE)" by WildMesh 3D, CC BY-NC 4.0, changed.`
+
+Correct "Changed" if something else was changed in the end.
 
 ## Asset pack
 
