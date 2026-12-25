@@ -36,9 +36,22 @@ The file goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
 - The visit: walks slowly out of the trees, stops, lifts its nose and sniffs, looks round, walks on. Frames 1-30 and 871-900 equal the snowfall.
 - Differs from the reindeer: the whole sole of the hind foot is on the ground, broad paws with claws, low head, rolling heavy walk, loose long fur.
 
+## Stage 1B: three stills in the forest (2026-12-25)
+
+Waits for the user (STOP 3). `stills.py --folder NAME`, then `snowfall_hare.exe` (unchanged) with frames 134 424 685. Pictures: `review/forest_04_*.png`
+(comes, sniffs, leaves, and all three enlarged four times). The layers take 84 s at 128 samples.
+
+- Size at 1920: 105 x 80 pixels when it comes (15.8 m away, half turned to the camera), 144 x 91 in the middle (14.6 m), 135 x 92 when it leaves (14.8 m).
+- The fur was almost black in the blue light, so its colours are now nearly twice as light, with more snow on the back. **`bear_03` in the studio is
+  the older, darker fur.**
+- A foot stands when it hardly moves over the ground: 15-17 of 30 frames, and it slides 2-4 cm. The height of the foot gave wrong places for the prints.
+- `behind()`: thin stalks in front of the bear made white dots, because their pixels also hold bright snow. The bear is now drawn over them, a
+  little darker, so a stalk in front of it can hardly be seen. The layer's distance is 2 m too near on purpose, or the drawing program cuts them out again.
+- Left for stage 2: the feet do not follow the uneven snow one by one. The tracks in the middle are faint, because the snow is seen from a low angle.
+
 ## Stage 1A: the brown bear alone, stills (2026-12-25)
 
-Waits for the user (STOP 2). Pictures: `review/bear_03_*.png` (side, front, face, walk, and final at its real size in the video). No reference photos
+Accepted by the user (STOP 2). Pictures: `review/bear_03_*.png` (side, front, face, walk, and final at its real size in the video). No reference photos
 were used and there was no fresh-eyes review. `studio.py --number NN` draws all five in about a minute, `--views skin` shows the shape without fur.
 
 - `bear.py` is built on `forest_hare/hare.py`: new shape, fur, colours and eyes. Skin, bones and claws are the model's.

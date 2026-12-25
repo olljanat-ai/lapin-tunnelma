@@ -215,9 +215,10 @@ class Bear(hare.Hare):
         pull = (r.uniform(.25, .90, n)[lead] * np.where(guard, .5, 1) * (.15 + .85 * thick))[:, None, None] * (s ** 1.4)[None, :, None]
         points += (points[lead] - points) * pull
         # Colour: dark at the root, lighter towards the tip. Legs and feet dark, head and hump lighter, muzzle greyish tan
-        body = np.array([.066, .028, .011])
-        pale = np.array([.185, .090, .036])
-        dark = np.array([.026, .013, .007])
+        # Judged in the forest's blue light, where it looks much darker and colder than in studio.py
+        body = np.array([.122, .053, .020])
+        pale = np.array([.345, .172, .070])
+        dark = np.array([.046, .022, .011])
         legs = at(self.weight(self.w, "LegB2", "LegF2", "LegF3", "LegBA", "LegBD", "LegFA", "LegFD"))
         legs = np.clip(legs + .45 * at(self.weight(self.w, "LegB1", "LegF1")) + .16 * waves(root, .2, 9), 0, 1)
         light = np.clip(.40 * at(self.weight(self.w, "Head", "Jaw", "Ear")) + .50 * bump(root[:, 1], -.75, .4) * step(1.35, 1.85, root[:, 2])
@@ -225,12 +226,12 @@ class Bear(hare.Hare):
         muzzle = at(self.weight(self.w, "Head", "Jaw", "Mouth", "Nose")) * step(-1.62, -1.76, root[:, 1])
         tip = body + (pale - body) * light[:, None]
         tip += (dark - tip) * (.82 * legs)[:, None]
-        tip += (np.array([.150, .088, .046]) - tip) * (.8 * muzzle)[:, None]
+        tip += (np.array([.240, .142, .075]) - tip) * (.8 * muzzle)[:, None]
         base = .34 * tip
         colour = base[:, None] + (tip - base)[:, None] * step(.15, .95, s)[None, :, None]
         colour *= r.normal(1, .10, n)[:, None, None] * r.normal(1, .10, n)[lead][:, None, None]
         # Snow caught in the long hair of the back, in patches
-        snow = step(.62, .92, normal[:, 2]) * thick * step(.05, .55, waves(root, .17, 12) + .35 * waves(root, .05, 13)) * (r.random(n) < .75)
+        snow = step(.50, .85, normal[:, 2]) * thick * step(-.30, .35,waves(root, .17, 12) + .35 * waves(root, .05, 13)) * (r.random(n) < .75)
         colour += (np.array([.80, .83, .88]) - colour) * (snow[:, None] * step(.55, .85, s)[None])[..., None]
         radius = np.where(guard, .00042, .00034) * (.55 + .45 * thick)
         self.tie(t, bary, points, colour, radius[:, None] * (1 - .70 * s ** 1.5))
