@@ -28,6 +28,7 @@ def surface(name, rough, colour=None):
     m = bpy.data.materials.new(name)
     s = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     s.inputs["Roughness"].default_value = rough
+    s.inputs["Specular IOR Level"].default_value = .30 if rough < .1 else .08  # skin, horn and hooves are dull, only the eye is wet
     if colour:
         s.inputs["Base Color"].default_value = (*colour, 1)
     else:
@@ -71,14 +72,16 @@ class Reindeer:
             hair.attributes.new("radius", "FLOAT", "POINT")
         hair.attributes["radius"].data.foreach_set("value", flat(d.hair_radius[:, None] * (1 - .75 * np.linspace(0, 1, k) ** 1.5)))
         c = hair.attributes.new("tint", "FLOAT_COLOR", "POINT")
-        c.data.foreach_set("color", flat(with_alpha(np.clip(d.hair_colour, 0, 1))))
+        c.data.foreach_set("color", flat(with_alpha(1.1 * np.clip(d.hair_colour, 0, .9) ** 1.3)))  # hair lit from all sides looks paler than its colour
         m = bpy.data.materials.new(name + "_hair")
         nodes, link = m.node_tree.nodes, m.node_tree.links.new
         nodes.clear()
         s, tint = nodes.new("ShaderNodeBsdfHairPrincipled"), nodes.new("ShaderNodeAttribute")
         tint.attribute_name = "tint"
         s.parametrization = "COLOR"
-        s.inputs["Roughness"].default_value, s.inputs["Radial Roughness"].default_value = .45, .6
+        s.inputs["Roughness"].default_value, s.inputs["Radial Roughness"].default_value = .55, .8
+        s.inputs["IOR"].default_value = 1.38              # dull winter hair, not combed and shiny
+        s.inputs["Random Roughness"].default_value = .3
         link(tint.outputs["Color"], s.inputs["Color"])
         link(s.outputs[0], nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
         hair.materials.append(m)
