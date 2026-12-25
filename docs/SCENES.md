@@ -8,9 +8,10 @@ Every scene: 1920x1080, 30 fps, exactly 30 seconds, a seamless loop, H.264, no a
 | 1 | Revontulet | `aurora` | Ready: Blender version (`blender/aurora_lake`) |
 | 2 | Tuli | `fire` | Ready: Nuotio lumessa (`fire_far`) |
 | 3 | Lumisade | `snowfall` | Ready: Blender version (`blender/snowfall`) |
-| 4 | Sade mökin ikkunassa | `rain` | To do |
-| 5 | Kesäyön järvi | `summer_lake` | To do |
-| 6 | Saunan kiuas | `sauna` | To do, hardest |
+| 4 | Sade mökin ikkunassa | `rain` | Stills to review: `blender/rain` |
+| 5 | Kesäyön järvi | `summer_lake` | Stills to review: `blender/summer_lake` |
+| 6 | Saunan kiuas | `sauna` | Stills to review: `blender/sauna` |
+| 7 | Ruska | `ruska` | Stills to review: `blender/ruska` |
 
 ## 3. Lumisade
 Blue dusk in a snowy spruce forest. Slow, large flakes in at least four depth layers, the near ones
@@ -35,7 +36,26 @@ Close-up of dark rounded stones on a wood-burning stove, glow from below, slow s
 minute or so a splash of water would be ideal, but steam must still loop. Test stills early: if the
 stones or steam look artificial, ask the user before spending more time.
 
+## 7. Ruska
+Autumn colours of Lapland: red dwarf birch, yellow mountain birches, dark spruces, a lake and rounded fells in low sun.
+
+## Stills of scenes 4-7
+Two pictures of each scene, for choosing. The scripts need only free CC0 files, no bought models, and share
+`blender/shared/common.py` and `nature.py`. With Blender 5.2 or newer as a Python module (`pip install bpy`):
+
+    python blender/tools/get_polyhaven.py 2k <names in docs/ASSETS.md>      models and textures; 4k for the skies
+    python blender/rain/scene.py --shot glass --preset still                also: draft, check
+
+| Scene | Shots |
+|---|---|
+| `rain` | `glass` close to the drops, `sill` whole window with a lantern and a mug |
+| `summer_lake` | `shore` stones and sedge, `jetty` old jetty and birches |
+| `sauna` | `stones` close-up, `stove` whole stove with fire, bucket and ladle |
+| `ruska` | `fell` view over a valley, `pond` birches and spruces mirrored in water |
+
+Nothing moves yet.
+
 ## Ideas for later
-Tykkylumi (snow-laden trees in blue light), Ruska (autumn fell),
+Tykkylumi (snow-laden trees in blue light),
 Tähtitaivas (starry sky). 4K. Drawing scenes live in OpenGL instead of video,
 which would remove the size limit and make 30-second loops unnecessary.
