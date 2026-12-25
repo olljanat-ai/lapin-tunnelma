@@ -1,0 +1,129 @@
+# Reindeer log
+
+A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PROMPT.md`, made in `blender/forest_reindeer`.
+
+## Stage 1B: in the forest, stills (2026-12-25)
+
+Waits for the user's answer at STOP 3. `stills.py` makes the layers, `snowfall_hare.exe` (unchanged) draws the pictures.
+Pictures in `review/`: `forest_02_in`, `forest_03_eat`, `forest_02_out`, each also as `_zoom` (4 times larger), and `forest_03_hide_zoom`.
+The program's own animals in the same snow: `forest_03_own_eat`. No fresh-eyes review yet; the scores are the maker's own.
+
+- `01`: feet hovered, because the prints were 7.5 cm deep and the animals sank 4.5 cm. Now 8.5 cm.
+- `02`: when eating, the calf's head was behind its mother's rump. Moved back in `03`.
+- The two animals are one layer. The layer has one distance, so `stills.py` cuts away what a tree hides, pixel by pixel.
+- Hiding is tested only in `forest_03_hide_zoom` (calf behind the big tree on the left). Nothing hides them in the other three.
+- Blender or own pictures: Blender's fit the blue light. The own ones are too brown and look pasted on, but show the snow on the back better.
+  Compared in the eating still only, not blind, and at the same mean brightness.
+- Own pictures: `Get-Content cache/eat_mother.txt | reindeer.exe 1200 900 -1.2 -0.1 2.4 0 320000 cache/own_mother.raw`, the calf the same way
+  with `eat_calf.txt`, 260000 and `own_calf.raw`, then `stills.py --own`.
+
+| Checklist | Score |
+|---|---|
+| Reindeer, mother and calf at once | 4 |
+| Clearly a calf, about 70 % | 4 (70 % in metres; about 67 % in pixels when eating, as it stands farther away) |
+| Size beside the trees | 4 |
+| Light, colour, haze, sharpness | 4 (coat rather dark and grey, tail edge bright) |
+| Feet in the snow, shadows, hiding | 3 (soft, weak shadows; prints hardly visible from this low) |
+| Shadows on each other | not tested: they stand too far apart |
+| Antlers clean | 4 (stills only; flicker can be seen first in stage 2) |
+
+For stage 2: the slope at x -4.3 tilts the whole mother 14 degrees. The feet must follow the ground one by one instead.
+
+## Stage 1A: both animals alone, still (2026-12-25)
+
+Accepted by the user as good enough for now (STOP 2).
+
+Pictures: `review/studio_06_*.png`. There was no fresh-eyes review: agents are not allowed.
+
+### After the video (`studio_06`)
+
+The user asked to look at `Porojen talviruokinta.mp4`. Stills from 43-49, 53-57, 122 and 139-145 s showed faults in `studio_04`:
+
+- Coat: short, dense and smooth, not shaggy. Long hair only under the throat. Now 20-27 mm on the body, with hardly any tufts.
+- Ears: small, round, woolly and pale, held out to the sides. They were large and pointed like a deer's.
+- Feet: broad, with pale hair over most of the hoof. The inside of the legs is pale.
+- Colour: soft changes, a dark stripe along the flank and a pale belly below it, white only round the tail, face light brown and dark
+  only down the front.
+- Antlers: smooth, rust-brown, not knobbly.
+- Eating: front feet far apart, one in front and one behind.
+- `studio_05` was a step on the way: dark throat beard (a comment had cut off its colour), nose like a black cap, smudge on the shoulder.
+- Sizes: mother 1.61 m long and 0.99 m high, calf 70 % and 69 % of that. 320,000 and 260,000 hairs.
+- For stage 2: when eating, the head stays at the ground and moves little, and the front feet take small steps past it.
+
+Weak now: the eye is a flat dark disc, the muzzle has no visible nostril or mouth, one hind foot of each animal is dark and the other
+three pale, and the snow on the back is thin. The list below is about `studio_04`, the version before the video.
+
+### Before the video (`studio_04`)
+
+How to make them: `reindeer.exe model` for each animal with the lines in `cache/look_mother.txt` and `cache/look_calf.txt` (standing,
+eating, walking), then `studio.py --number NN`. 240,000 and 200,000 hairs. All seven pictures take about a minute, 48 samples.
+`look.py` makes a sheet of the program's own pictures. The Blender script worked at the first try.
+
+- Mother: shorter neck, head lower and 52 degrees down, straighter front legs when standing. Rump to nose fell from about 1.64 m.
+- Measured with the hair: mother 1.61 m long and 1.01 m high at the highest hair, calf 1.13 and 0.70 m: 70 % and 69 %. She is about 6 %
+  larger than the 0.95 m and 1.50 m of the photo.
+- Calf: own face (shorter, larger eyes and ears), higher belly, slimmer, longer and greyer hair, single spikes. `studio_03` had a
+  shorter body too, but that made it 62 % of the length, so it was taken back.
+- Coat: hair hangs in tufts, more in some places. Uneven edge of the white rump, darker socks, no snow on the face. The hidden hair of the
+  thigh is brown, so the pale mark on the flank is almost gone.
+- Antlers: the left one is shorter and bent differently, uneven thickness, dark at the foot and pale at the points.
+- Hair in Blender: colour to the power of 1.3, IOR 1.38, roughness .55. Without it the dark parts were grey.
+- No thin places at the groin or neck in the three poses (fault 7).
+
+Weak: close up, the eye is a flat dark disc and the lids hardly show; the face is too smooth and the nostril is a simple line. The snow on
+the back is thin. The hooves are a little flat. A pale fold still shows in front of the thigh in `studio_04_walk.png`.
+Fault 1, the light, is not judged yet: these pictures have studio light, not the light of the forest.
+
+## Stage 0: skeleton, sizes and path (2026-12-25)
+
+Accepted by the user (STOP 1): path A (across, left to right), and the calf stays at 70 %.
+
+### The program
+
+`tools/render/reindeer.c` builds and works here. `review/poses_01.png` shows the same animals as `docs/reindeer_from_code.jpg`, compared by
+eye. The forest pictures of that file were not repeated: the program that put the animals in the forest is not in Git.
+New: `reindeer bones out.txt` writes the parts of each pose, and `skeletons.py --number NN` draws them beside the photo.
+
+Seen beside the photo of the walking female (`review/skeletons_mother_01.png`), to correct in stage 1A:
+
+- The neck is too long, too thick and too level. The real one is thinner and slopes down, and the head hangs lower.
+- Rump to nose is about 1.64 m in the code and 1.50 m in the photo.
+- The back looked too low at the rump, but that was the sloping ground of the photo: about 0.88 m there, as in the code.
+- Standing, both front knees are bent. In the photos they are straight.
+- The calf has the outline of its mother, only smaller.
+
+### Sizes
+
+| | Mother | Calf (70 %) | Source |
+|---|---|---|---|
+| Shoulder hump | 0.95 m | 0.67 m | the prompt |
+| Body depth | 0.47 m | 0.33 m | measured again from the photo of the walking female: 0.47 |
+| Free height under the belly | 0.46 m | 0.32 m or more | the same photo: 0.46 |
+| Rump to nose, walking | about 1.5 m | about 1.05 m | the same photo |
+| One cycle of steps | 0.96 s | shorter | video, 121.9 s on, 12.5 pictures a second: 12 pictures, 0.96 s |
+
+- Measured by eye, about 3 % exact. The ground slopes in the photo. The length of a step was not measured again.
+- A real calf may be larger. Weights in northern Finland: 38-41 kg at 9-11 months, adult females about 64 kg (from the summary of a web
+  search, the papers in Rangifer were not read). The cube root of 39/64 gives about 85 % in length.
+
+### Path
+
+`path.py --survey` (where trees hide the animals), `--tracks` (where the snow hides the tracks) and `--number NN` (drawings and times).
+Pictures: `review/path_from_above_03.png` (red: the chosen path, square: where they eat, darker: outside the picture, blue: the rejected
+plan B) and `review/sizes_in_forest_03.png` (4, 12.7 and 21.2 s). Numbers 01 and 02 show an older line for A.
+
+- The drift on the right hides at most 35 % of the mother, so they cannot leave behind it. Only the large trees at the edges of the
+  picture hide her, and the places where she is hidden are about 23 m apart.
+- She walks 14.4-16 m away. When eating she is 157 px long with antlers and hind leg, and the calf 107 px.
+- Rejected, B: in from the left, turn, and leave the same way.
+
+| Seconds, at 1.3 m/s | Mother | Calf |
+|---|---|---|
+| First seen | 1.0 | 3.0 |
+| Stops, eats | 10.2-15.2 | 10.5-15.7 |
+| Last seen | 27.1 | 28.4 |
+
+- It fits between the 30 first and 30 last frames that must equal the snowfall, with 0.6 s to spare.
+- Tracks: the drift hides them from x = 1 to 5 m. On the open snow after it, x = 5.6 to 9.2 m, the calf makes the last ones at about 25 s,
+  so they have 3-4 s to fill. Beside the tree on the right some are made until 27.4 s, partly behind branches: make them very faint or leave them out.
+- An estimate: the speed changes at once, and the calf leaves 0.5 s after its mother.
