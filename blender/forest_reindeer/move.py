@@ -133,7 +133,7 @@ class Animal:
             plant(t0 + seconds, 99, along)
 
         # One foot after the other comes to its place, then the small steps while eating
-        order = {2: 0, 1: 1, 0: 2, 3: 3}[i]
+        order = i  # the foot that was left farthest behind is the first
         if abs(out[-1][5] - rest) > .06 * k:
             step(self.stopped + .02 + .30 * order, .30, rest)
         spread = 0

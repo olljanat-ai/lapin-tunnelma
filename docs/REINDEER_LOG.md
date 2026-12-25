@@ -2,9 +2,46 @@
 
 A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PROMPT.md`, made in `blender/forest_reindeer`.
 
+## Stage 2: the visit in the forest, 1280x720 (2026-12-25)
+
+Rendering; not checked yet. Only eight test frames have been looked at. How to make it again, after `move.py`:
+
+1. `Get-Content cache/visit_mother.txt | reindeer.exe model 0 320000 cache/visit_mother.rdr`, and the calf with `model 1 260000`.
+2. `visit.py --folder visit_01 --ground`: the tracks, one minute.
+3. `visit.py --folder visit_01 --frames 31 450 --part 1` and `--frames 451 870 --part 2` at the same time. 4.2 s a frame alone.
+4. `snowfall_hare.exe <scene.bin> 1280 30 1.7 blender/forest_reindeer/out/visit_01 layers=blender/forest_reindeer/cache/visit_01`.
+5. `forest_hare/check_visit.py` with the layers, these frames and `out/plain` (frames 1-30 and 871-900 without animals).
+
+- Haze and hiding follow each animal's own distance, and each is blurred by its own movement.
+- A print appears when its foot lands. Snow fills the tracks from 16.0 s, and they are gone at 28.9 s. The last are made at about 27 s:
+  look closely whether the ground seems to heal itself.
+- Three small bursts of snow fly back from the hoof when the mother digs.
+
+## Stage 2: movement without the forest (2026-12-25)
+
+Accepted by the user (STOP 4). Preview: `review/move_01.mp4` (a camera that follows them, and the path from above).
+
+- `move.py` plans every footfall on the ground first, and the body moves over the feet. `reindeer.c` got a longer input line with the place
+  of each foot, the slope, the turn of the head, both ears and the tail. The short line gives the same poses as before (compared).
+- `preview.py --check` measures the hooves of the finished models. `move_ground.py` is the snow surface for both scripts.
+
+| Seconds | Mother | Calf |
+|---|---|---|
+| Seen | 1.1-27.0 | 3.0-28.7 |
+| Stops | 10.6 | 10.9 |
+| While standing | three strokes of a front hoof 11.5-12.9, eats from 13.3, small steps 14.0-15.1, lifts her head and listens 15.3 | raises its head, looks to both sides, smells the snow 13.8-14.8 |
+| Walks on | 15.4 | 16.2, up to 1.5 m/s to catch up |
+
+- Measured: feet slide 0.6 mm (middle value), 2.8 mm at most. Never fewer than two feet on the ground. Middles 1.68 m apart at the least;
+  they would touch at about 1.35 m. Lower legs at most 1.19 times their length while seen; the accepted walk has about 1.15.
+- Corrected: both stopped at the end of the path in view; two front feet in the air while digging; a front leg stretched on the steep slope
+  (she now crouches there); a hind leg left behind 0.6 s after the stop; the heel dropped in one frame when a foot was lifted.
+- Not made: snow flying from the hoof (comes with the forest), breathing (too small to see), breath steam, slower blinking of the eyes.
+- The preview uses fast light, 40,000 thick hairs and no prints in the snow. It is only for judging the movement.
+
 ## Stage 1B: in the forest, stills (2026-12-25)
 
-Waits for the user's answer at STOP 3. `stills.py` makes the layers, `snowfall_hare.exe` (unchanged) draws the pictures.
+Accepted by the user (STOP 3), with Blender's pictures and not the program's own. `stills.py` makes the layers, `snowfall_hare.exe` (unchanged) draws the pictures.
 Pictures in `review/`: `forest_02_in`, `forest_03_eat`, `forest_02_out`, each also as `_zoom` (4 times larger), and `forest_03_hide_zoom`.
 The program's own animals in the same snow: `forest_03_own_eat`. No fresh-eyes review yet; the scores are the maker's own.
 
