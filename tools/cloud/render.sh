@@ -6,7 +6,13 @@ RUNDIR="$JOB/runs/$RUN"
 export CLOUDSDK_CORE_PROJECT=$PROJECT CLOUDSDK_CORE_DISABLE_PROMPTS=1
 
 stop() { echo "::error::$1"; exit 1; }
-exists() { gcloud storage ls "$1" >/dev/null 2>&1; }
+exists() { # stops if Google answers anything else than yes or no, such as a missing permission
+  local out
+  out=$(gcloud storage ls "$1" 2>&1) && return
+  grep -q "matched no objects" <<<"$out" && return 1
+  echo "$out"
+  stop "Google did not let the workflow look for $1: see its answer above. If the bucket was made again, its permissions must be given again too: docs/CLOUD_RENDER.md."
+}
 machines() { gcloud compute instances list --filter="labels.render=$NAME" --format="csv[no-heading](name,zone.basename(),status)"; }
 
 prepare() {
@@ -23,7 +29,10 @@ prepare() {
   # Without its files Blender would wait or fail on an expensive machine, so look for them first.
   local assets="gs://$BUCKET/assets/blender" path simulated
   for path in campfire/assets/campfire_hafemann.blend campfire/cache/firewood.blend shared/assets/spruces/N6.blend; do
-    exists "$assets/$path" || stop "Not in the bucket: $assets/$path. See docs/CLOUD_RENDER.md."
+    exists "$assets/$path" && continue
+    echo "Files of the same name, and what is at the top of the bucket:"
+    gcloud storage ls "gs://$BUCKET/**/${path##*/}" "gs://$BUCKET/*" 2>&1 | head -n 30 || true
+    stop "Not in the bucket: $assets/$path. See docs/CLOUD_RENDER.md."
   done
   simulated=$(gcloud storage ls "$assets/campfire/cache/$FIRE/data/fluid_data_*.vdb" | wc -l)
   ((simulated >= 960)) || stop "The simulation $FIRE has $simulated frames in the bucket, and 960 are needed."
@@ -79,7 +88,8 @@ watch() {
   local end=$(($(date +%s) + 110 * 60)) states list n line zone status ready
   while (($(date +%s) < end)); do
     # If Google does not answer, do nothing: a second machine must not be started by mistake.
-    if ! states=$(gcloud storage ls "$RUNDIR/**") || ! list=$(machines); then
+    # The machines are listed first: one that has turned itself off has already written its state.
+    if ! list=$(machines) || ! states=$(gcloud storage ls "$RUNDIR/**"); then
       echo "No answer from Google Cloud. Trying again."
       sleep 60
       continue
@@ -94,7 +104,7 @@ watch() {
       elif line=$(grep "^render-$NAME-$n," <<<"$list"); then
         IFS=, read -r _ zone status <<<"$line"
         if [[ $status == TERMINATED ]]; then
-          gcloud compute instances delete "render-$NAME-$n" --zone="$zone" || true
+          stop "Machine $n turned itself off without a report. Can render-vm@$PROJECT.iam.gserviceaccount.com use the bucket? See docs/CLOUD_RENDER.md."
         fi
       else
         create "$n"
