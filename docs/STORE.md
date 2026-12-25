@@ -55,6 +55,8 @@ All credits: https://github.com/olljanat-ai/lapin-tunnelma/blob/main/docs/CREDIT
 
 All are in `store/`: `icon-512.png`, `feature-graphic-1024x500.png`, `tv-banner-1280x720.png` and three TV screenshots.
 The screenshots are frames of the app's own videos.
+The icon is drawn by `tools/render/icon.c`. Never make it, or another logo, from the videos: the license of the bought
+spruces forbids that.
 
 ## App content form
 
@@ -77,5 +79,3 @@ The screenshots are frames of the app's own videos.
 - Check that the name Lapin Tunnelma is free to use in Google Play and as a trademark.
 - The hare may not be used commercially. Before adding ads, a price or in-app purchases, remove `snowfall_hare` or
   replace the hare.
-- The icon (`store/icon-512.png` and `ic_launcher*`) is cropped from the aurora video and shows the bought spruces, whose
-  license forbids use in a logo. Replace it with a picture without them, or get the author's permission.
