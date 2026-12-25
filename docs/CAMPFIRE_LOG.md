@@ -3,7 +3,7 @@
 Realistic campfire in `blender/campfire`, meant to replace the `fire_far` video.
 
 **Current stage: `review/preview_05.mp4`, the 30 s loop at 1280x720, is in the app as `fire_far.mp4` (`media-v4`). The user: much
-better, but the fire moves too fast and the light changes too fast. The next render is the final one, in 4K on Google Cloud
+better, but the fire moves too fast and the light changes too fast. The next render is the final one, in 4K on a rented machine
 (`CLOUD_RENDER.md`), without a new preview.** Changed for it:
 
 - `flames_slow`: the same command as `flames_30s` with `--speed 0.6` (time scale of the simulation, and slower fuel). In
