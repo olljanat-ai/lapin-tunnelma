@@ -4,7 +4,7 @@ A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PRO
 
 ## Stage 2: the visit in the forest, 1280x720 (2026-12-25)
 
-Waits for the user's answer at STOP 5. Video: `review/visit_02_720.mp4`. No fresh-eyes review yet: agents are not allowed.
+Accepted by the user (STOP 5). Video: `review/visit_02_720.mp4`. No fresh-eyes review yet: agents are not allowed.
 
 - `visit_01`: the mother walked through a low branch of the tree on the right at 24.4-26.4 s (x 10.9, y 15.6). `check_visit.py` does not look
   for that, so `check_middle.py --trees` measures it now. It knows only the sides of the trees that the camera sees.
