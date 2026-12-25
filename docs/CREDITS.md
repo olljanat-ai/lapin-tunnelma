@@ -71,6 +71,10 @@ Uses the snowfall assets above, and this model.
 **The bear video is not covered by this project's MIT license, and may not be used commercially, because of the bear.** The app
 works without it.
 
+## Fox in the snowfall (`snowfall_fox`, made in `blender/forest_fox`)
+
+Uses the snowfall assets above. The fox is made by this project's own program: shape, fur and movement. No bought or downloaded model.
+
 ## Build tools
 
 `gradlew` and `gradle/wrapper` come from Gradle (Apache License 2.0).
