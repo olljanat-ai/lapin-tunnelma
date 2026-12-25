@@ -38,8 +38,4 @@ It goes in `blender/forest_bear/assets/bear/`, which Git ignores. Then:
 
 ## Asset pack
 
-Not started: the Gradle files, `tools/fetch-media.sh`, `tools/win/media.ps1` and the workflows need the user's approval to change. The plan:
-
-- A module `media` with all videos, delivered at install time, so the app stays offline. The app opens them by name with `getAssets()`.
-- An APK has no asset packs, so the debug build takes the same folder as its own assets.
-- Test the release bundle on an emulator in GitHub Actions, then in Google Play's internal test before any release.
+Prepared but not applied: `docs/ASSET_PACK.md` has the whole change, the tests and how the 30 minutes work.
