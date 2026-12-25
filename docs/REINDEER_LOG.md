@@ -2,6 +2,30 @@
 
 A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PROMPT.md`, made in `blender/forest_reindeer`.
 
+## Stage 3: full size, and how large the files may be (2026-12-25)
+
+Waits for the user's choice at STOP 6. Frames: `snowfall_hare.exe <scene.bin> 1920 30 1.7 blender/forest_reindeer/out/final layers=blender/forest_reindeer/cache/visit_02`.
+No new render: the layers are made at the scale of 3840x2160. Frames 1-30 and 871-900 are identical to those in `blender/snowfall/out/final`.
+
+Test videos: `review/size_<snowfall|hare|reindeer>_<h264|h265>_<Mbit/s>.mp4`, all from the original frames. H.264 with the settings of the snowfall
+(`-preset slow`, one keyframe), `-maxrate` and `-bufsize` in the same proportion. H.265: x265, 8 bit, Main 4.1, `-preset medium`, one keyframe, tag `hvc1`.
+
+| Version | Three videos | All media | SSIM of the snowfall, 14-17 s | Step at the loop point, against its neighbours |
+|---|---|---|---|---|
+| H.264, 18 (now) | 197 MB | 224 MB | 0.982 | 1.28 |
+| H.264, 14 | 148 MB | 175 MB | 0.976 | 1.33 |
+| H.264, 12 | 127 MB | 154 MB | 0.973 | 1.38 |
+| H.265, 9.5 | 107 MB | 134 MB | 0.966 | 1.5 |
+| H.265, 8 | 90 MB | 117 MB | 0.962 | 1.6 |
+
+- By eye, enlarged (`review/size_compare_forest.png`, `size_compare_reindeer.png`: original, 18, 14, 12, H.265 9.5, H.265 8): 14 is close to 18,
+  12 a little softer, H.265 loses small flakes and twigs.
+- H.265 with `-preset slow`, no SAO and weaker deblocking gained only a little (luma SSIM .957 to .960, H.264 at 12 has .965).
+- H.265 on TVs: Google's format list has it from Android 5.0, on Android TV Main 4.1. The compatibility rules of Android 7.1 require only 720p of a TV and
+  strongly recommend 1080p; those of Android 9 require 1080p of TVs with a hardware decoder. `minSdk` is 23. A TV without it would show the
+  text `video_error` instead of the snowfall.
+- Only the 135 MB aim speaks for H.265. H.264 at 12 leaves 36 MB below the limit of 190 MB, at 14 it leaves 15 MB.
+
 ## Stage 2: the visit in the forest, 1280x720 (2026-12-25)
 
 Accepted by the user (STOP 5). Video: `review/visit_02_720.mp4`. No fresh-eyes review yet: agents are not allowed.
