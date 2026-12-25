@@ -8,7 +8,6 @@ No ads, no tracking, no permissions, no network. MIT license.
 - Written without the Android SDK: the code was type-checked against hand-written stubs only.
   **It has never been compiled with Gradle or run on a device.** Your first job is to make it build.
 - Scenes ready: Revontulet (`aurora_lake`), Tuli (`fire_far` campfire) and Lumisade (`snowfall`).
-- First prototype, good enough to show but expected to be replaced: Kynttilät.
 - Scenes still to make are specified in `docs/SCENES.md`.
 
 ## First session
@@ -42,7 +41,7 @@ Remote: left/right scene, up/down variant, OK menu, media keys go to the music a
 - Media: only what this repo generates, or material whose license allows it. Record every outside
   source and its license in `docs/CREDITS.md`. No copyrighted music or film material.
 - Never commit signing keys or passwords.
-- The Play bundle's simple upload limit is 200 MB. Media is about 178 MB now, so check the total
+- The Play bundle's simple upload limit is 200 MB. Media is about 154 MB now, so check the total
   before adding a video. Videos are kept in GitHub Releases, not in git: follow `docs/MEDIA.md`.
 
 ## Next big step: Blender

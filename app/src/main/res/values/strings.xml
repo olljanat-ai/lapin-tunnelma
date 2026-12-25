@@ -7,17 +7,16 @@
     <string name="scene_aurora">Northern lights</string>
     <string name="scene_snowfall">Snowfall</string>
 
-    <string name="fire_far">Campfire in the snow</string>
-    <string name="fire_close">Close-up</string>
-
     <string name="hint_scenes">Left and right: change scene</string>
-    <string name="hint_variants">Up and down: close-up or campfire</string>
+    <string name="hint_variants">Up and down: change view</string>
     <string name="hint_menu">OK: settings</string>
 
     <string name="menu_title">Settings</string>
     <string name="menu_dim">Dimming</string>
     <string name="menu_timer">Sleep timer</string>
     <string name="menu_clock">Clock</string>
+    <string name="menu_about">Privacy and credits</string>
+    <string name="about">Privacy policy: Lapin Tunnelma does not collect or share any data. Your settings are saved only on this device.\n\nHare: “RABBIT - Realistic 3D Model (DEMO FREE)” by WildMesh 3D, changed. License: creativecommons.org/licenses/by-nc/4.0\n\nMore: github.com/olljanat-ai/lapin-tunnelma</string>
     <string name="menu_help">Left and right: change · Back: close</string>
     <string name="menu_music">Your own music: start it in a music app first, then open Lapin Tunnelma.</string>
     <string name="off">Off</string>

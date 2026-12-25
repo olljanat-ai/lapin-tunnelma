@@ -5,17 +5,16 @@
     <string name="scene_aurora">Revontulet</string>
     <string name="scene_snowfall">Lumisade</string>
 
-    <string name="fire_far">Nuotio lumessa</string>
-    <string name="fire_close">Lähikuva</string>
-
     <string name="hint_scenes">Vasen ja oikea: vaihda maisemaa</string>
-    <string name="hint_variants">Ylös ja alas: lähikuva tai nuotio</string>
+    <string name="hint_variants">Ylös ja alas: vaihda näkymää</string>
     <string name="hint_menu">OK: asetukset</string>
 
     <string name="menu_title">Asetukset</string>
     <string name="menu_dim">Himmennys</string>
     <string name="menu_timer">Uniajastin</string>
     <string name="menu_clock">Kello</string>
+    <string name="menu_about">Tietosuoja ja tekijät</string>
+    <string name="about">Tietosuojaseloste: Lapin Tunnelma ei kerää eikä jaa mitään tietoja. Asetukset tallentuvat vain tähän laitteeseen.\n\nJänis: ”RABBIT - Realistic 3D Model (DEMO FREE)”, tekijä WildMesh 3D, muokattu. Lisenssi: creativecommons.org/licenses/by-nc/4.0\n\nLisää: github.com/olljanat-ai/lapin-tunnelma</string>
     <string name="menu_help">Vasen ja oikea: muuta · Takaisin: sulje</string>
     <string name="menu_music">Oma musiikki: käynnistä se ensin musiikkisovelluksessa ja avaa sitten Lapin Tunnelma.</string>
     <string name="off">Pois</string>
