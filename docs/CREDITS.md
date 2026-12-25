@@ -60,6 +60,17 @@ works without it.
 Uses the snowfall assets above. The reindeer and her calf are made by this project's own program, `tools/render/reindeer.c`. No bought
 or downloaded model. Photos and videos of real reindeer were only looked at and measured.
 
+## Bear in the snowfall (`snowfall_bear`, made in `blender/forest_bear`)
+
+Uses the snowfall assets above, and this model.
+
+| Asset | Author | License |
+|---|---|---|
+| [BEAR - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/bear-realistic-3d-model-demo-free-8ba2b39b31474ddd96d95d47119250b1) (bear). Changed: fur, colour, shape, movement | WildMesh 3D | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+
+**The bear video is not covered by this project's MIT license, and may not be used commercially, because of the bear.** The app
+works without it.
+
 ## Build tools
 
 `gradlew` and `gradle/wrapper` come from Gradle (Apache License 2.0).

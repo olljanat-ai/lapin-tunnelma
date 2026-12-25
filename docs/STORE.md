@@ -16,7 +16,7 @@ nuotion ääreen.
 
 • Revontulet jäätyneen järven yllä
 • Nuotio lumisessa metsässä
-• Lumisade kuusimetsässä, jossa metsäjänis tai poro vasansa kanssa käy silloin tällöin
+• Lumisade kuusimetsässä, jossa metsäjänis tai poro vasansa kanssa käy silloin tällöin, ja joskus harvoin karhu
 • Oma musiikki taustalle: käynnistä se ensin musiikkisovelluksessa, joka tukee taustatoistoa
 • Uniajastin 12 tuntiin asti, himmennys ja kello
 • Toimii ilman verkkoyhteyttä
@@ -25,6 +25,7 @@ nuotion ääreen.
 Maisemat ovat äänettömiä, ja ne on luotu tietokoneella.
 
 Jäniksen 3D-malli: ”RABBIT - Realistic 3D Model (DEMO FREE)”, WildMesh 3D, CC BY-NC 4.0, muokattu.
+Karhun 3D-malli: ”BEAR - Realistic 3D Model (DEMO FREE)”, WildMesh 3D, CC BY-NC 4.0, muokattu.
 Kaikki tekijät: https://github.com/olljanat-ai/lapin-tunnelma/blob/main/docs/CREDITS.md
 
 ## English (en-US)
@@ -40,7 +41,7 @@ a window under the northern lights or a seat by the campfire.
 
 • Northern lights above a frozen lake
 • A campfire in a snowy forest
-• Snowfall in a spruce forest, where a mountain hare or a reindeer with her calf visits now and then
+• Snowfall in a spruce forest, where a mountain hare or a reindeer with her calf visits now and then, and on rare occasions a bear
 • Your own music in the background: start it first in a music app that supports background play
 • Sleep timer up to 12 hours, dimming and a clock
 • Works without a network connection
@@ -49,6 +50,7 @@ a window under the northern lights or a seat by the campfire.
 The scenes are silent and computer-generated.
 
 Hare 3D model: "RABBIT - Realistic 3D Model (DEMO FREE)" by WildMesh 3D, CC BY-NC 4.0, changed.
+Bear 3D model: "BEAR - Realistic 3D Model (DEMO FREE)" by WildMesh 3D, CC BY-NC 4.0, changed.
 All credits: https://github.com/olljanat-ai/lapin-tunnelma/blob/main/docs/CREDITS.md
 
 ## Images
@@ -76,5 +78,5 @@ spruces forbids that.
 - Build, sign and upload with the workflow `Release to Google Play`: `docs/RELEASE.md`.
 - Add the Android TV form factor in Play Console.
 - Check that the name Lapin Tunnelma is free to use in Google Play and as a trademark.
-- The hare may not be used commercially. Before adding ads, a price or in-app purchases, remove `snowfall_hare` or
-  replace the hare.
+- The hare and the bear may not be used commercially. Before adding ads, a price or in-app purchases, remove `snowfall_hare`
+  and `snowfall_bear` or replace the animals.

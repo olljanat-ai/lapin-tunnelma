@@ -6,6 +6,9 @@ package fi.lapintunnelma;
  * the variant carries on from the same moment.
  */
 final class Scene {
+    /** The rare video that comes at most once in 30 minutes: a bear should be a surprise. See VideoLoop. */
+    static final int SELDOM = R.raw.snowfall_bear;
+
     /** Saved settings use this, so never change the id of a published scene. */
     final String id;
     final int name;
@@ -32,6 +35,6 @@ final class Scene {
             new Scene("fire", R.string.scene_fire,
                     new int[]{R.raw.fire_far}, null),
             new Scene("snowfall", R.string.scene_snowfall,
-                    new int[]{R.raw.snowfall}, null, R.raw.snowfall_hare, R.raw.snowfall_reindeer),
+                    new int[]{R.raw.snowfall}, null, R.raw.snowfall_hare, R.raw.snowfall_reindeer, SELDOM),
     };
 }

@@ -17,7 +17,7 @@ Kuvat ovat sovelluksen videoista.
 
 ### Lumisade
 
-Metsäjänis käy aukiolla silloin tällöin.
+Metsäjänis tai poro vasansa kanssa käy aukiolla silloin tällöin, ja joskus harvoin karhu.
 
 ![Lumisade kuusimetsässä hämärässä, aukiolla istuu valkoinen jänis](store/screenshot-3-lumisade.png)
 

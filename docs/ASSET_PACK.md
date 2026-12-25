@@ -1,12 +1,15 @@
-# Handover: videos in an asset pack, and the bear's 30 minutes
+# Handover: videos in an asset pack
+
+**Not needed for the bear after all (2026-12-25).** With it the videos are about 196 MB, 187 in the units of our scripts (limit 190), so they still fit in
+the app. The next new video will not: then do this first. The bear and its 30 minutes are done, see `docs/BEAR_LOG.md`. `Scene.java`
+and `VideoLoop.java` have changed since this was written: there is also `Scene.SELDOM`, which becomes a `String` too.
 
 For the session that takes this over. **Nothing below is applied, compiled or tested yet.** Read `CLAUDE.md`, `docs/MEDIA.md` and
 `docs/BEAR_LOG.md` first. Delete this file when the work is done, and move what is still useful to `docs/MEDIA.md`.
 
 ## Why
 
-The videos are 154 MB. With `snowfall_bear.mp4` (12 Mbit/s, about 43 MB) they are about 197 MB. Our limit is 190 MB, and Google Play's limit for
-the base module is 200 MB. Google Play's help page gives 1.5 GB for one asset pack and 4 GB in total; an older guide says 1 GB for all install-time
+The videos are about 196 MB with the bear, and Google Play's limit for the base module is 200 MB. Google Play's help page gives 1.5 GB for one asset pack and 4 GB in total; an older guide says 1 GB for all install-time
 packs. Either is enough, also for Aurora Lake in 4K and a better campfire. An install-time pack is installed with the app, so the app stays offline and
 needs no new library or permission. The user has agreed: "switch to asset packs if needed".
 
@@ -22,8 +25,6 @@ needs no new library or permission. The user has agreed: "switch to asset packs 
    "Edit(/tools/**)",
    "Edit(/.github/**)"
    ```
-
-2. **The bear model**, for the bear only, not for the asset pack: see `docs/BEAR_LOG.md`. Sketchfab needs a login.
 
 ## The change
 
@@ -72,7 +73,7 @@ plugins {
 new Scene("aurora", R.string.scene_aurora, new String[]{"aurora_lake.mp4"}, null),
 new Scene("fire", R.string.scene_fire, new String[]{"fire_far.mp4"}, null),
 new Scene("snowfall", R.string.scene_snowfall, new String[]{"snowfall.mp4"}, null,
-        "snowfall_hare.mp4", "snowfall_reindeer.mp4"),
+        "snowfall_hare.mp4", "snowfall_reindeer.mp4", SELDOM),
 ```
 
 `VideoLoop.java`: a video is a `String` instead of an `int` everywhere (`resource`, `rareVideos`, `rareResources`, `rare`, `rareUsed`, `lastRare`),
@@ -110,17 +111,6 @@ try (AssetFileDescriptor source = context.getAssets().openFd(video)) {
 3. Install the release bundle with `bundletool` on an emulator in GitHub Actions, on Android 6 (`minSdk` 23) and a new version. The videos must be `Stored` in the
    APK of the pack (`unzip -v`), a picture of the screen must show the scene, and the log must not have `Cannot play video`.
 4. On the TV: the debug build as before, then Google Play's internal test (`tv:qa`), which is the only complete test of the asset pack.
-
-## The bear's 30 minutes
-
-Add when `snowfall_bear.mp4` exists. The user's decision: **at most one visit in 30 minutes**. No timer of its own: the bear is one of the visitors, and
-`chooseRare()` leaves it out for 30 minutes after a visit. That gives about one visit an hour.
-
-- Remember the time of its last visit in a `static` field, like `lastRare`, so that changing the scene does not reset it.
-- Leave out the bear first, and then the one that has come twice in a row, only if something else is left.
-- If only the bear works and it may not come yet, nobody comes: `startNext()` must then play the normal video.
-- Use a short time in a debug build, about 2 minutes, so that it can be tested.
-- Closing the app completely forgets the time. Save it in the settings if the 30 minutes must hold there too.
 
 ## Waiting for the user, not part of this
 

@@ -18,9 +18,9 @@ soft and out of focus. Trees can reuse the `spruces` listed in `docs/ASSETS.md`.
 of screen heights and sway a whole number of times per loop.
 
 Ready: the forest is rendered once in `blender/snowfall`, and `tools/render/snowfall_real.c` adds the falling snow. A hare
-or a reindeer with her calf visits now and then. The three videos are 42 MB each, over the usual 20 MB: at a lower bit rate the
-snow in the far forest turns mushy. It stays in Full HD: in 4K they would not fit in the app. See `docs/SNOWFALL_LOG.md`,
-`docs/HARE_LOG.md` and `docs/REINDEER_LOG.md`.
+or a reindeer with her calf visits now and then, and a bear at most once in 30 minutes. The four videos are 42 MB each, over the
+usual 20 MB: at a lower bit rate the snow in the far forest turns mushy. It stays in Full HD: in 4K they would not fit in the app.
+See `docs/SNOWFALL_LOG.md`, `docs/HARE_LOG.md`, `docs/REINDEER_LOG.md` and `docs/BEAR_LOG.md`.
 
 ## 4. Sade mökin ikkunassa
 Drops and trails on glass, a blurred dark forest behind, a warm lamp reflected from inside. Drops
