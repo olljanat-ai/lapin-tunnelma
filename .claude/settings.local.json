@@ -14,7 +14,7 @@
       "Edit(/.gitignore)",
       "PowerShell(./tools/win/blender.ps1 *)",
       "PowerShell(./tools/win/get-asset.ps1 *)",
-	  "PowerShell(./tools/win/get-blendkit.ps1 *)",
+      "PowerShell(./tools/win/get-blendkit.ps1 *)",
       "PowerShell(./tools/win/app.ps1 *)",
 
       "PowerShell(./tools/win/media.ps1 check)",
@@ -22,9 +22,11 @@
       "PowerShell(./tools/win/media.ps1 publish media-*)",
 
       "PowerShell(gcc *)",
-	  "PowerShell(./tools/render/out/snowfall_hare.exe *)",
+      "PowerShell(./tools/render/out/reindeer.exe *)",
+      "PowerShell(Get-Content * | ./tools/render/out/reindeer.exe *)",
+      "PowerShell(./tools/render/out/snowfall_hare.exe *)",
       "PowerShell(./tools/render/out/snowfall_real.exe *)",
-	  "PowerShell(./tools/render/out/stars.exe *)",
+      "PowerShell(./tools/render/out/stars.exe *)",
       "PowerShell(Get-ChildItem *)",
       "PowerShell(Get-Process *)",
       "PowerShell(Get-Command *)",
