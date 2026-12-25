@@ -16,7 +16,7 @@ nuotion ääreen.
 
 • Revontulet jäätyneen järven yllä
 • Nuotio lumisessa metsässä
-• Lumisade kuusimetsässä, jossa metsäjänis käy silloin tällöin
+• Lumisade kuusimetsässä, jossa metsäjänis tai poro vasansa kanssa käy silloin tällöin
 • Oma musiikki taustalle: käynnistä se ensin musiikkisovelluksessa, joka tukee taustatoistoa
 • Uniajastin 12 tuntiin asti, himmennys ja kello
 • Toimii ilman verkkoyhteyttä
@@ -40,7 +40,7 @@ a window under the northern lights or a seat by the campfire.
 
 • Northern lights above a frozen lake
 • A campfire in a snowy forest
-• Snowfall in a spruce forest, where a mountain hare visits now and then
+• Snowfall in a spruce forest, where a mountain hare or a reindeer with her calf visits now and then
 • Your own music in the background: start it first in a music app that supports background play
 • Sleep timer up to 12 hours, dimming and a clock
 • Works without a network connection
