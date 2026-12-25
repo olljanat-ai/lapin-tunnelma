@@ -30,7 +30,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     private static final int DIM = 0;
     private static final int TIMER = 1;
     private static final int CLOCK = 2;
-    private static final int ROWS = 3;
+    /** Not a setting: shows the privacy policy, which Google Play requires in the app, and the credits. */
+    private static final int ABOUT = 3;
+    private static final int ROWS = 4;
     private static final long CLOCK_MOVE_MS = 5 * 60 * 1000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -46,6 +48,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     private TextClock clock;
     private TextView label;
     private LinearLayout menu;
+    private TextView menuHelp;
+    private TextView menuMusic;
+    private TextView menuAbout;
     private final TextView[] rows = new TextView[ROWS];
 
     private int scene;
@@ -143,21 +148,24 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
             menu.addView(rows[i], new LinearLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         }
-        TextView help = text(16);
-        help.setTextColor(0xFFB8C4CC);
-        help.setText(R.string.menu_help);
-        help.setPadding(dp(16), dp(16), dp(16), 0);
-        menu.addView(help);
-        TextView music = text(16);
-        music.setTextColor(0xFFB8C4CC);
-        music.setText(R.string.menu_music);
-        music.setPadding(dp(16), dp(16), dp(16), 0);
-        menu.addView(music);
+        menuHelp = menuText(16, R.string.menu_help);
+        menuMusic = menuText(16, R.string.menu_music);
+        menuAbout = menuText(14, R.string.about);
         menu.setVisibility(View.GONE);
         root.addView(menu, new FrameLayout.LayoutParams(
                 dp(400), LayoutParams.MATCH_PARENT, Gravity.END));
 
         setContentView(root);
+    }
+
+    /** Adds a paragraph below the rows of the menu. */
+    private TextView menuText(int size, int string) {
+        TextView view = text(size);
+        view.setTextColor(0xFFB8C4CC);
+        view.setText(string);
+        view.setPadding(dp(16), dp(16), dp(16), 0);
+        menu.addView(view);
+        return view;
     }
 
     private TextView text(int size) {
@@ -361,6 +369,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
                 timer = clamp(timer + step, TIMERS.length);
                 applyTimer();
                 break;
+            case ABOUT:
+                break;
             default:
                 clockOn = !clockOn;
                 prefs.edit().putBoolean("clock", clockOn).apply();
@@ -371,13 +381,18 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     }
 
     private void drawMenu() {
-        int[] names = {R.string.menu_dim, R.string.menu_timer, R.string.menu_clock};
+        int[] names = {R.string.menu_dim, R.string.menu_timer, R.string.menu_clock,
+                R.string.menu_about};
         for (int i = 0; i < ROWS; i++) {
             boolean selected = i == selectedRow;
-            rows[i].setText(getString(names[i]) + ": " + value(i));
+            rows[i].setText(i == ABOUT ? getString(names[i]) : getString(names[i]) + ": " + value(i));
             rows[i].setBackgroundColor(selected ? 0xFFE8F4EE : Color.TRANSPARENT);
             rows[i].setTextColor(selected ? 0xFF101820 : Color.WHITE);
         }
+        boolean about = selectedRow == ABOUT;
+        menuHelp.setVisibility(about ? View.GONE : View.VISIBLE);
+        menuMusic.setVisibility(about ? View.GONE : View.VISIBLE);
+        menuAbout.setVisibility(about ? View.VISIBLE : View.GONE);
     }
 
     private String value(int row) {
