@@ -3,6 +3,9 @@
 // Blender model:  reindeer model CALF hairs out.rdr        (read by blender/forest_reindeer/reindeer_model.py)
 // Bones as text:  reindeer bones out.txt                    (read by blender/forest_reindeer/skeletons.py)
 // All read one line a frame from the standard input: calf(0/1) time_s distance_m walk(0-1) head_down(0-1)
+// A longer line, from blender/forest_reindeer/move.py, places each foot by itself. After those five: slope of the back, head turned
+// (radians, + = to its right), right ear, left ear, tail (0-1), and for the right hind, right front, left hind and left front foot:
+// metres forward, height of the ground, lift, metres to the right, folded (0-1), heel up (0-1). The feet are in real metres.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,7 +31,11 @@ static V ik(V a,V c,float l1,float l2,float dir){V d=sub(c,a);d.z=0;float L=cl(l
  float x=(L*L+l1*l1-l2*l2)/(2*L),y=sqrtf(fmaxf(0,l1*l1-x*x));V n=v(-u.y*dir,u.x*dir,0);V r=add(add(a,mul(u,x)),mul(n,y));r.z=mx(a.z,c.z,.5f);return r;}
 static float gait(float ph,float duty,float S,float lift,float*up,float*fold){ph-=floorf(ph);*fold=0;if(ph<duty){*up=0;return S*(.5f-ph/duty);}
  float s=(ph-duty)/(1-duty);*up=lift*powf(sinf(3.14159f*powf(s,.75f)),1.2f);*fold=sinf(3.14159f*powf(s,.7f));return S*(-.5f+s*s*(3-2*s));}
-static V face0,face1;                               // poll and direction of the face in the resting pose, for the colours
+static struct{int on;float slope,turn,ear[2],tail,f[4][6];}rig;static float stretch[4];   // the longer line, and the most that a leg was stretched
+static int line(int*c,float*t,float*d,float*w,float*hd){char s[1024];float a[34];while(fgets(s,sizeof s,stdin)){int n=0;char*p=s,*e;for(;n<34;n++){a[n]=strtof(p,&e);if(e==p)break;p=e;}if(n<5)continue;
+ *c=a[0];*t=a[1];*d=a[2];*w=a[3];*hd=a[4];rig.on=n==34;if(rig.on)memcpy(&rig.slope,a+5,29*4);return 1;}return 0;}
+static V spin(V p,V o,float a){float c=cosf(a),s=sinf(a);p=sub(p,o);return add(o,v(p.x*c-p.z*s,p.y,p.x*s+p.z*c));}   // to its right, round an upright axis
+static V face0,face1;                             // poll and direction of the face in the resting pose, for the colours
 static float wob(float a,float b,int s){float m=ss(.03f,.15f,fabsf(a)+fabsf(b));return m*.018f*(h3((int)(a*900),(int)(b*900),s*7+3)-.5f);}
 static void spline(V*q,int n,float r0,float r1,int c,float k){for(int i=0;i<n-1;i++)for(int j=0;j<5;j++){V a=q[i?i-1:0],b=q[i],d=q[i+1],e=q[i+2<n?i+2:n-1];V o[2];
   for(int m=0;m<2;m++){float t=(j+m)/5.f,t2=t*t,t3=t2*t;o[m]=mul(add(add(mul(b,2),mul(sub(d,a),t)),add(mul(add(sub(mul(a,2),mul(b,5)),sub(mul(d,4),e)),t2),mul(add(sub(mul(b,3),a),sub(e,mul(d,3))),t3))),.5f);}
@@ -40,7 +47,7 @@ static void spline(V*q,int n,float r0,float r1,int c,float k){for(int i=0;i<n-1;
 // dist = distance walked. It drives the steps, so that feet never slide. w = 0 standing, 1 walking.
 static void pose(Pose*out,float t,float dist,float w,float hd){Q=out;Q->n=0;grp=0;int C=calf,walk=w>0;
  float stride=C?1.22f:1.18f,cyc=dist/stride,T=6.28318f*cyc;
- float bob=-.012f*w+w*.009f*sinf(2*T+.4f),pitch=w*.010f*sinf(2*T+1.2f),nod=w*.030f*sinf(2*T+2.2f),roll=w*.012f*sinf(T);
+ float bob=-.012f*w+w*.009f*sinf(2*T+.4f),pitch=w*.010f*sinf(2*T+1.2f),nod=w*.030f*sinf(2*T+2.2f),roll=w*.012f*sinf(T);if(rig.on)pitch+=rig.slope/1.5f;
  float bt=C?.86f:1,xs=1,rise=C?.035f:0;     // the calf: slimmer, and its belly higher from the ground, but 70 % of its mother in length too
  #define B(X,Y,Z) v((X)*xs,(Y)+bob+pitch*(X)*1.5f,(Z)+roll*(Y))
  // trunk: rump, dip in the back, hump at the withers, deep chest, belly rising to the flank
@@ -56,7 +63,7 @@ static void pose(Pose*out,float t,float dist,float w,float hd){Q=out;Q->n=0;grp=
  float hx=C?.765f:.775f,hy=C?.900f:.832f;V poll=B(mx(hx,.68f,hd),mx(hy,C?.315f:.375f,hd)+nod*(1-hd),0);
  float hl=C?.285f:.365f,an0=C?-.74f:-.90f,an=mx(an0,-1.27f,hd)+nod*.8f;V hdv=v(cosf(an),sinf(an),0),hu=v(-hdv.y,hdv.x,0);V nose=add(poll,mul(hdv,hl));
  if(!walk&&hd==0){face0=poll;face1=hdv;}
- float nk=C?.76f:.93f;
+ float nk=C?.76f:.93f;int n0=Q->n;
  cone(B(.30f,.775f,0),.165f*bt,add(poll,add(mul(hdv,.00f),mul(hu,-.045f))),.088f*nk,.62f,.09f,NECK);
  cone(B(.34f,.68f,0),.130f*bt,add(poll,add(mul(hdv,.03f),mul(hu,-.115f))),.075f*nk,.60f,.08f,NECK);
  if(!C)cone(B(.43f,.61f,0),.060f,add(poll,add(mul(hdv,.02f),mul(hu,-.17f))),.045f,.60f,.07f,MANE);
@@ -65,7 +72,7 @@ static void pose(Pose*out,float t,float dist,float w,float hd){Q=out;Q->n=0;grp=
  cone(add(poll,add(mul(hdv,hl*.16f),mul(hu,-.052f))),.060f*hs,add(poll,add(mul(hdv,hl*.62f),mul(hu,-.020f))),.040f*hs,.66f,.05f,HEAD);
  cone(add(poll,add(mul(hdv,hl*.42f),mul(hu,-.002f))),.056f*hs,add(nose,add(mul(hdv,-.05f),mul(hu,.004f))),.040f*hs,.84f,.05f,HEAD);
  cone(add(nose,add(mul(hdv,-.04f),mul(hu,.002f))),.046f*hs,add(nose,add(mul(hdv,-.006f),mul(hu,-.008f))),.039f*hs,.98f,.03f,NOSE);
- for(int s=-1;s<2;s+=2){float fl=.25f*sinf(t*1.3f+s*1.7f)*noise(v(t*.7f,s*3,1));
+ for(int s=-1;s<2;s+=2){float fl=.25f*sinf(t*1.3f+s*1.7f)*noise(v(t*.7f,s*3,1));if(rig.on)fl+=rig.ear[s<0];
   V e0=add(add(poll,add(mul(hu,.045f),mul(hdv,-.02f))),v(0,0,s*.058f)),ed=nrm(add(add(mul(hu,.42f),mul(hdv,-.72f+fl)),v(0,0,s*.62f)));
   float eb=C?1.15f:1;cone(e0,.021f*eb,add(e0,mul(ed,.042f*eb)),.028f*eb,.60f,.02f,EAR);cone(add(e0,mul(ed,.040f*eb)),.028f*eb,add(e0,mul(ed,.086f*eb)),.013f*eb,.60f,.02f,EAR);   // small, round and woolly
   float er=C?.0205f:.0165f;V ey=add(add(poll,mul(hdv,hl*(C?.40f:.36f))),add(mul(hu,.026f),v(0,0,s*(.0525f*hs-(C?.003f:0)))));cone(ey,er,ey,er,1,.001f,EYE);
@@ -88,19 +95,22 @@ static void pose(Pose*out,float t,float dist,float w,float hd){Q=out;Q->n=0;grp=
    V g[3]={m[2],A(-.05f,.255f,.115f),A(.005f,.275f,.12f)};spline(g,3,.009f,.004f,ANT,.0008f);
    V h[3]={m[3],A(-.155f,.37f,.15f),A(-.18f,.43f,.13f)};spline(h,3,.009f,.004f,ANT,.0008f);
    if(s>0)cone(m[4],.007f,A(-.045f,.475f,.13f),.0035f,1,.0008f,ANT);}}
- V tl=B(-.462f,.830f,0);cone(tl,.026f,add(tl,v(-.045f,-.085f,.012f*sinf(t*2.1f))),.022f,.8f,.04f,TAIL);
+ if(rig.on&&rig.turn!=0){V o=B(.32f,.75f,0),q=spin(poll,o,rig.turn*.4f);   // the neck bends a part of the way, the head turns the rest
+  for(int i=n0;i<Q->n;i++){Part*p=&Q->p[i];int nc=p->c==NECK||p->c==MANE;p->b=spin(p->b,o,rig.turn*.4f);if(!nc){p->a=spin(p->a,o,rig.turn*.4f);p->a=spin(p->a,q,rig.turn*.6f);p->b=spin(p->b,q,rig.turn*.6f);}}}
+ float tu=rig.on?rig.tail:0;V tl=B(-.462f,.830f,0);cone(tl,.026f,add(tl,v(-.045f-.045f*tu,-.085f+.13f*tu,.012f*sinf(t*2.1f))),.022f,.8f,.04f,TAIL);
  grp=1;for(int i=0;i<4;i++){int fr=i&1,s=i<2?1:-1;float up=0,fo=0,ph=cyc-(i==0?0:i==1?.29f:i==2?.5f:.79f),duty=fr?.66f:.70f,S=stride*duty;
   float g=gait(ph,duty,S,fr?.125f:.085f,&up,&fo),g0=(fr?.085f:-.075f)*s+(hd>0&&fr?.15f*s*hd:0);g=mx(g0,g,w);up=up*w+.035f*sinf(3.14159f*w)*(w<1);fo*=w;
-  float z=s*(fr?.080f:.088f)*bt;float late=w*cl((ph-floorf(ph)-duty+.16f)/.16f,0,1)*(ph-floorf(ph)<duty);
-  if(fr){V sh=B(.29f+g*.10f,.77f,z*1.05f),el=B(.222f+g*mx(.30f,.48f,ss(-.25f,.25f,g)),.530f-.10f*fmaxf(g,0)+fo*.035f,z*1.12f),ft=v(.265f*xs+g-fo*.045f,.088f+up+late*.045f,z);
-   V kn=ik(el,ft,.245f,.205f,1);
+  float z=s*(fr?.080f:.088f)*bt;float late=w*cl((ph-floorf(ph)-duty+.16f)/.16f,0,1)*(ph-floorf(ph)<duty),fz=z,gy=0;
+  if(rig.on){const float*r=rig.f[i];float u=1/(C?.70f:1);g=r[0]*u-(fr?.265f:-.375f);gy=r[1]*u;up=r[2]*u+gy;fz=r[3]*u;fo=r[4];late=r[5];}
+  if(fr){V sh=B(.29f+g*.10f,.77f,z*1.05f),el=B(.222f+g*mx(.30f,.48f,ss(-.25f,.25f,g)),.530f-.10f*fmaxf(g,0)+fo*.035f+.4f*gy-(rig.on?rig.slope*.18f:0),z*1.12f),ft=v(.265f*xs+g-fo*.045f,.088f+up+late*.045f,fz);
+   V kn=ik(el,ft,.245f,.205f,1);if(rig.on)stretch[i]=fmaxf(stretch[i],len(sub(ft,kn))/.205f);
    cone(sh,.115f*bt,add(el,v(.02f,.02f,0)),.066f*bt,.50f,.08f,BODY);cone(el,.060f*bt,add(el,mul(sub(kn,el),.55f)),.034f,.72f,.030f,LEG);cone(add(el,mul(sub(kn,el),.55f)),.034f,kn,.026f,.82f,.010f,LEG);
    cone(kn,.026f,add(kn,mul(sub(ft,kn),.35f)),.0215f,.85f,.010f,LEG);cone(add(kn,mul(sub(ft,kn),.35f)),.0215f,ft,.024f,.88f,.008f,LEG);
    V hf=add(ft,v(mx(.040f,-.045f,fo),mx(-.055f,-.060f,fo),0));cone(ft,.029f,hf,.036f,1,.015f,SOCK);V tp=nrm(v(mx(1,-.1f,fo),mx(-.30f,-1,fo),0));
    for(int d=-1;d<2;d+=2)cone(add(hf,v(0,0,d*.014f)),.027f,add(add(hf,mul(tp,.054f)),v(0,-.004f,d*.021f)),.018f,.9f,.004f,HOOF);
    for(int d=-1;d<2;d+=2)cone(add(hf,v(-.030f,.012f,d*.018f)),.011f,add(hf,v(-.044f,-.008f,d*.022f)),.006f,1,.004f,HOOF);}
-  else{V hp=B(-.30f,.755f,z*.9f),st=B(-.205f+g*.50f,.575f-fabsf(g)*.04f+fo*.03f,z*1.15f),ft=v(-.375f*xs+g-fo*.02f,.092f+up+late*.050f,z);
-   V hk=ik(st,ft,.315f,.265f,-1);
+  else{V hp=B(-.30f,.755f,z*.9f),st=B(-.205f+g*.50f,.575f-fabsf(g)*.04f+fo*.03f+.4f*gy+(rig.on?rig.slope*.18f:0),z*1.15f),ft=v(-.375f*xs+g-fo*.02f,.092f+up+late*.050f,fz);
+   V hk=ik(st,ft,.315f,.265f,-1);if(rig.on)stretch[i]=fmaxf(stretch[i],len(sub(ft,hk))/.265f);
    cone(hp,.135f*bt,st,.100f*bt,.56f,.09f,BODY);cone(B(-.40f,.72f,z*.8f),.070f*bt,add(st,v(-.07f,-.06f,0)),.055f*bt,.60f,.08f,BODY);
    cone(st,.092f*bt,add(st,mul(sub(hk,st),.50f)),.054f,.56f,.07f,LEG);cone(add(st,mul(sub(hk,st),.55f)),.052f,hk,.026f,.60f,.012f,LEG);
    cone(add(hk,v(-.014f,.020f,0)),.013f,hk,.025f,.75f,.03f,LEG);cone(hk,.027f,add(hk,mul(sub(ft,hk),.35f)),.024f,.80f,.010f,LEG);cone(add(hk,mul(sub(ft,hk),.35f)),.024f,ft,.025f,.85f,.008f,LEG);
@@ -205,7 +215,7 @@ static void mesh(const Pose*R,int horn,float h){V lo=v(-.62f,-.03f,-.40f),hi=v(1
 #define HP 6
 static int model(int cf,int want,const char*name){static Pose R,P;calf=cf;float sc=cf?.70f:1,t,ds,wk,hd;int x;FILE*o=fopen(name,"wb");if(!o){fprintf(stderr,"cannot write %s\n",name);return 1;}
  pose(&R,0,0,0,0);mesh(&R,0,.0055f);int skin=NQ;mesh(&R,1,.0025f);plant(&R,want);
- int nf=0;float*M=0;while(scanf("%d %f %f %f %f",&x,&t,&ds,&wk,&hd)==5){pose(&P,t,ds/sc,wk,hd);M=realloc(M,(size_t)(nf+1)*R.n*48);for(int i=0;i<R.n;i++){Fr f;f.o0=R.p[i].a;f.o1=P.p[i].a;frame3(R.p[i].a,R.p[i].b,&f.x0,&f.y0,&f.z0);frame3(P.p[i].a,P.p[i].b,&f.x1,&f.y1,&f.z1);
+ int nf=0;float*M=0;float worst[4]={0};int when[4]={0};while(line(&x,&t,&ds,&wk,&hd)){pose(&P,t,ds/sc,wk,hd);if(rig.on)for(int i=0;i<4;i++)if(stretch[i]>worst[i]){worst[i]=stretch[i];when[i]=nf+1;if(stretch[i]>1.2f)printf("  frame %d leg %d %.2f: forward %.2f ground %.2f lift %.2f\n",nf+1,i,stretch[i],rig.f[i][0]/sc,rig.f[i][1]/sc,rig.f[i][2]/sc);}M=realloc(M,(size_t)(nf+1)*R.n*48);for(int i=0;i<R.n;i++){Fr f;f.o0=R.p[i].a;f.o1=P.p[i].a;frame3(R.p[i].a,R.p[i].b,&f.x0,&f.y0,&f.z0);frame3(P.p[i].a,P.p[i].b,&f.x1,&f.y1,&f.z1);
    V T=bl(mul(sub(f.o1,rt(&f,f.o0)),sc)),cx=bl(rt(&f,v(0,0,-1))),cy=bl(rt(&f,v(-1,0,0))),cz=bl(rt(&f,v(0,1,0)));float m[12]={cx.x,cy.x,cz.x,T.x,cx.y,cy.y,cz.y,T.y,cx.z,cy.z,cz.z,T.z};memcpy(M+((size_t)nf*R.n+i)*12,m,48);}nf++;}
  int ne=0;for(int i=0;i<R.n;i++)ne+=R.p[i].c==EYE;int hdr[9]={0x31524452,NV,NQ,skin,NH,HP,R.n,nf,ne};fwrite(hdr,4,9,o);
  for(int i=0;i<NV;i++){V p=bl(mul(VX[i].p,sc));fwrite(&p,12,1,o);}for(int i=0;i<NV;i++)fwrite(&VX[i].c,12,1,o);for(int i=0;i<NV;i++)fwrite(VX[i].b,16,1,o);for(int i=0;i<NV;i++)fwrite(VX[i].w,16,1,o);fwrite(QD,16,NQ,o);
@@ -213,14 +223,14 @@ static int model(int cf,int want,const char*name){static Pose R,P;calf=cf;float 
   rr[k]=(h->id==HEAD||h->id==NOSE||h->id==EAR?.00022f:.00034f)*sqrtf(300000.f/want)*sc;}
  fwrite(pp,12,(size_t)NH*HP,o);fwrite(cc,12,(size_t)NH*HP,o);fwrite(rr,4,NH,o);for(int k=0;k<NH;k++)fwrite(H[k].b,16,1,o);for(int k=0;k<NH;k++)fwrite(H[k].w,16,1,o);
  for(int i=0;i<R.n;i++)if(R.p[i].c==EYE){V p=bl(mul(R.p[i].a,sc));float e[5]={p.x,p.y,p.z,R.p[i].ra*sc,i};fwrite(e,4,5,o);}fwrite(M,48,(size_t)nf*R.n,o);fclose(o);
- printf("%s: %d points, %d faces, %d hairs, %d bones, %d frames\n",cf?"calf":"mother",NV,NQ,NH,R.n,nf);return 0;}
+ printf("%s: %d points, %d faces, %d hairs, %d bones, %d frames\n",cf?"calf":"mother",NV,NQ,NH,R.n,nf);if(stretch[0]>0)printf("lower legs, longest against their real length: %.2f %.2f %.2f %.2f\n",stretch[0],stretch[1],stretch[2],stretch[3]);return 0;}
 // The parts of each pose as text, for drawings: frame, kind (BODY = 0 ...), both ends (x y z), both radii, flatness. Real size.
-static int bones(const char*name){static Pose P;float t,ds,wk,hd;FILE*o=fopen(name,"w");if(!o){fprintf(stderr,"cannot write %s\n",name);return 1;}for(int f=0;scanf("%d %f %f %f %f",&calf,&t,&ds,&wk,&hd)==5;f++){float s=calf?.70f:1;pose(&P,t,ds/s,wk,hd);
+static int bones(const char*name){static Pose P;float t,ds,wk,hd;FILE*o=fopen(name,"w");if(!o){fprintf(stderr,"cannot write %s\n",name);return 1;}for(int f=0;line(&calf,&t,&ds,&wk,&hd);f++){float s=calf?.70f:1;pose(&P,t,ds/s,wk,hd);
   for(int i=0;i<P.n;i++){const Part*q=&P.p[i];fprintf(o,"%d %d %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.3f\n",f,q->c,q->a.x*s,q->a.y*s,q->a.z*s,q->b.x*s,q->b.y*s,q->b.z*s,q->ra*s,q->rb*s,q->fz);}}fclose(o);return 0;}
 int main(int c,char**a){if(c==3&&!strcmp(a[1],"bones"))return bones(a[2]);if(c==5&&!strcmp(a[1],"model"))return model(atoi(a[2]),atoi(a[3]),a[4]);if(c!=9){fprintf(stderr,"see the first lines of reindeer.c\n");return 1;}int W=atoi(a[1]),HH=atoi(a[2]);float x0=atof(a[3]),y0=atof(a[4]),wid=atof(a[5]),yaw=atof(a[6]);int want=atoi(a[7]);FILE*o=fopen(a[8],"wb");
  float ca=cosf(yaw),sa=sinf(yaw),t,ds,wk,hd;int cf;V rd=nrm(v(-sa,-.09f,-ca)),R=v(ca,0,-sa),U=crs(R,rd);if(U.y<0)U=mul(U,-1);
  float*im=malloc(W*HH*16),*zb=malloc(W*HH*4);static Pose rest,P;int planted=-1;float px=W/wid;omp_lock_t*lk=malloc(sizeof(omp_lock_t)*HH);for(int i=0;i<HH;i++)omp_init_lock(lk+i);
- while(scanf("%d %f %f %f %f",&cf,&t,&ds,&wk,&hd)==5){calf=cf;float sc=cf?.70f:1;if(planted!=cf){pose(&rest,0,0,0,0);free(H);plant(&rest,want);planted=cf;}
+ while(line(&cf,&t,&ds,&wk,&hd)){calf=cf;float sc=cf?.70f:1;if(planted!=cf){pose(&rest,0,0,0,0);free(H);plant(&rest,want);planted=cf;}
   pose(&P,t,ds/sc,wk,hd);Fr F[400];for(int i=0;i<P.n;i++){F[i].o0=rest.p[i].a;F[i].o1=P.p[i].a;frame3(rest.p[i].a,rest.p[i].b,&F[i].x0,&F[i].y0,&F[i].z0);frame3(P.p[i].a,P.p[i].b,&F[i].x1,&F[i].y1,&F[i].z1);}
   memset(im,0,W*HH*16);for(int i=0;i<W*HH;i++)zb[i]=1e9f;
   #pragma omp parallel for schedule(dynamic,4)

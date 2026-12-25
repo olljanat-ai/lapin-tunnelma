@@ -2,10 +2,38 @@
 
 A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PROMPT.md`, made in `blender/forest_reindeer`.
 
+## Stage 1B: in the forest, stills (2026-12-25)
+
+Waits for the user's answer at STOP 3. `stills.py` makes the layers, `snowfall_hare.exe` (unchanged) draws the pictures.
+Pictures in `review/`: `forest_02_in`, `forest_03_eat`, `forest_02_out`, each also as `_zoom` (4 times larger), and `forest_03_hide_zoom`.
+The program's own animals in the same snow: `forest_03_own_eat`. No fresh-eyes review yet; the scores are the maker's own.
+
+- `01`: feet hovered, because the prints were 7.5 cm deep and the animals sank 4.5 cm. Now 8.5 cm.
+- `02`: when eating, the calf's head was behind its mother's rump. Moved back in `03`.
+- The two animals are one layer. The layer has one distance, so `stills.py` cuts away what a tree hides, pixel by pixel.
+- Hiding is tested only in `forest_03_hide_zoom` (calf behind the big tree on the left). Nothing hides them in the other three.
+- Blender or own pictures: Blender's fit the blue light. The own ones are too brown and look pasted on, but show the snow on the back better.
+  Compared in the eating still only, not blind, and at the same mean brightness.
+- Own pictures: `Get-Content cache/eat_mother.txt | reindeer.exe 1200 900 -1.2 -0.1 2.4 0 320000 cache/own_mother.raw`, the calf the same way
+  with `eat_calf.txt`, 260000 and `own_calf.raw`, then `stills.py --own`.
+
+| Checklist | Score |
+|---|---|
+| Reindeer, mother and calf at once | 4 |
+| Clearly a calf, about 70 % | 4 (70 % in metres; about 67 % in pixels when eating, as it stands farther away) |
+| Size beside the trees | 4 |
+| Light, colour, haze, sharpness | 4 (coat rather dark and grey, tail edge bright) |
+| Feet in the snow, shadows, hiding | 3 (soft, weak shadows; prints hardly visible from this low) |
+| Shadows on each other | not tested: they stand too far apart |
+| Antlers clean | 4 (stills only; flicker can be seen first in stage 2) |
+
+For stage 2: the slope at x -4.3 tilts the whole mother 14 degrees. The feet must follow the ground one by one instead.
+
 ## Stage 1A: both animals alone, still (2026-12-25)
 
-Waits for the user's answer at STOP 2. Pictures: `review/studio_06_*.png`. No fresh-eyes review yet: agents are not allowed, so the
-questions are in `review/for_review.md`.
+Accepted by the user as good enough for now (STOP 2).
+
+Pictures: `review/studio_06_*.png`. There was no fresh-eyes review: agents are not allowed.
 
 ### After the video (`studio_06`)
 
