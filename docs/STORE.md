@@ -77,3 +77,5 @@ The screenshots are frames of the app's own videos.
 - Check that the name Lapin Tunnelma is free to use in Google Play and as a trademark.
 - The hare may not be used commercially. Before adding ads, a price or in-app purchases, remove `snowfall_hare` or
   replace the hare.
+- The icon (`store/icon-512.png` and `ic_launcher*`) is cropped from the aurora video and shows the bought spruces, whose
+  license forbids use in a logo. Replace it with a picture without them, or get the author's permission.
