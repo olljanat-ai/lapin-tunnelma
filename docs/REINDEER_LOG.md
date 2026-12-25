@@ -4,10 +4,10 @@ A reindeer mother and her calf that visit the snowfall scene: `docs/REINDEER_PRO
 
 ## Stage 4: the app (2026-12-25)
 
-Waits for the user's test on the TV (STOP 7). Commit `1e93287` compiles in GitHub Actions; it has not run on any device yet. Media: `media-v5`.
+**Finished:** accepted by the user (STOP 7). Commit `1e93287`, media `media-v5`.
 
-To test: two visits of each animal, both changes of file, changing the scene during a visit, music of another app, and the softer forest.
-A debug build cannot show the random choice, the limit of two in a row or the real times. A broken video file is not tested either.
+The user was asked to test on the TV: two visits of each animal, both changes of file, changing the scene during a visit, music of another app,
+and the softer forest. The answer was "Accepted", without details. A debug build cannot show the random choice, the limit of two in a row or the real times. A broken video file is not tested either.
 
 The snowfall stays in Full HD (the user's decision). In 4K the three videos would not fit in the app: about 300-500 MB, an estimate.
 
