@@ -1,0 +1,57 @@
+"""Encode local render masters into a staging directory. Never publish or replace app resources."""
+
+import argparse
+from pathlib import Path
+import subprocess
+
+
+SNOW = {
+    "snowfall": "snowfall/out/final",
+    "snowfall_hare": "forest_hare/out/final",
+    "snowfall_reindeer": "forest_reindeer/out/final",
+    "snowfall_fox": "forest_fox/out/visit_02",
+    "snowfall_bear": "forest_bear/out/visit_01",
+}
+
+
+def frames(folder, extension):
+    for number in range(1, 901):
+        image = folder / f"{number:04d}.{extension}"
+        if not image.is_file():
+            raise FileNotFoundError(image)
+    return ["-framerate", "30", "-start_number", "1", "-i", str(folder / f"%04d.{extension}"),
+            "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+                   "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"]
+
+
+def encode(target, source, options):
+    # One closed GOP. Give the boundary extra bits without inserting internal keyframes.
+    subprocess.run([
+        "ffmpeg", "-n", "-v", "error", "-stats", "-xerror", *source, "-frames:v", "900",
+        "-an", "-c:v", "libx264", "-profile:v", "high", "-level", "4.1",
+        "-g", "900", "-keyint_min", "900", "-sc_threshold", "0", "-preset", "slow",
+        "-colorspace", "bt709", "-color_trc", "bt709", "-color_primaries", "bt709",
+        "-movflags", "+faststart", *options, str(target),
+    ], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("scene", choices=["snowfall"])
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--blender", type=Path, default=Path("blender"), help="folder containing render outputs")
+    args = parser.parse_args()
+    out = args.destination
+    out.mkdir(parents=True, exist_ok=True)
+    if args.scene == "snowfall":
+        # All visitors must use identical H.264 configuration. Render the whole family together.
+        for name, folder in SNOW.items():
+            encode(out / f"{name}.mp4", frames(args.blender / folder, "ppm"), [
+                "-b:v", "8.4M", "-maxrate", "22M", "-bufsize", "32M",
+                "-x264-params", "zones=0,0,q=9/1,4,q=14/5,12,b=1.6/"
+                                "887,894,b=1.6/895,898,q=14/899,899,q=9",
+            ])
+
+
+if __name__ == "__main__":
+    main()
