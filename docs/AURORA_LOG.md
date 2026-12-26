@@ -10,6 +10,19 @@ doorless end, turned to the lake, and the look of `review/still_07.png` (STOP 2)
 The user decided that the video is made without `gcc`: `combine.py` (Python, inside Blender) replaces the planned
 `tools/render/aurora_lake.c`.
 
+## More natural colours and sky (2026-12-26)
+
+Waits for the user's comparison. The app still has the old video. Only `combine.py` changed, so the landscape in `cache/final/` can be used as it is.
+
+- Snow: a cool white with a little green (`TINT`, `NEUTRAL`). Before, snow, trees and ice were all the same green.
+- Lower edge of the aurora: softer, most where a fold is weak, no pink line, and wide faint light below it, so that the dark sky looks less like a mountain.
+- Stars: few bright and many faint ones, slightly different colours, fewer near the horizon. They are now as bright in 4K as in Full HD.
+- Checked on a cloud machine with the real sky and a stand-in landscape made from the app's video: the loop closes (last to first 0.00016,
+  ordinary steps 0.00011-0.00030, sky only). **Not checked: the real landscape, the reflection in the ice, and the movement on a TV.**
+- Rejected: softness that follows single rays (dark spikes like a skyline); much light below the aurora (washed-out sky).
+- The 150 frames in `out/final_4k` have the old look: use a new name for the next 4K video.
+- Next: `combine.py --preset tv --number 09`, compare with frame 300 of the app's video, then a 10 s preview.
+
 ## 4K test clip (2026-12-25)
 
 Waits for the user's comparison on the TV. `review/clip_4k_h265.mp4`, `clip_4k_h264.mp4` and `clip_fullhd.mp4` (cut from the app's video): the same first

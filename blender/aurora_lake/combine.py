@@ -24,7 +24,9 @@ FOCAL, HORIZON = 1150 / 1920, 655 / 1080
 GROUPS = ("left", "middle", "right", "night", "cabin")
 TAU = 2 * math.pi
 # Strength of each part of the picture.
-AURORA, SNOWLIGHT, NIGHT, CABIN, EXPOSURE = 1.30, 4.8, (.0032, .0060, .0135), .12, 1.7
+AURORA, SNOWLIGHT, NIGHT, CABIN, EXPOSURE = 1.30, 4.8, (.0040, .0070, .0165), .12, 1.7
+# How much of the aurora's own colour its light on the snow has: 1 all, 0 none. The rest is NEUTRAL, a cool white.
+TINT, NEUTRAL = .34, (.70, .98, 1.50)
 
 
 def ss(a, b, x):
@@ -72,7 +74,7 @@ class Clock:
 
 
 def curtains(x, k, clock):
-    """Depth, brightness, height of the lower edge and length of the rays along curtain k."""
+    """Depth, brightness, height and softness of the lower edge, and length of the rays along curtain k."""
     p, c, s = k * 2.1, clock.c, clock.s
     go, back = clock.phase(1, p), clock.phase(-1, p + 1.9)
     fold = (.85, .8, .7)[k]
@@ -90,7 +92,9 @@ def curtains(x, k, clock):
     bright = ss(.36, .68, env) * (.30 + .70 * ray ** 1.5 + .55 * fine ** 1.6 + .30 * thread ** 2) * (1.75, .42, .22)[k]
     edge = (1.0, 1.35, 1.6)[k] + .05 * np.sin(1.9 * x + p + go) + .10 * (ray - .5) + .05 * (fine - .5)
     # Short rays: a ribbon with dark sky above and below it, not a wall behind hills.
-    return z, bright, edge, .09 + .34 * ray ** 1.3 * (.45 + env) + .08 * fine
+    # Strong folds end quite sharply and weak ones fade out, so the lower edge is not one line, like a ridge.
+    soft = .17 + .22 * (1 - ss(.40, .72, env))
+    return z, bright, edge, soft, .09 + .34 * ray ** 1.3 * (.45 + env) + .08 * fine
 
 
 def blur(a, radius, axis):
@@ -222,16 +226,21 @@ class Picture:
     def draw_stars(self):
         """Stars in six groups, which twinkle at different times."""
         rng = np.random.default_rng(77)
-        stars = np.zeros((6, self.rows, self.width), np.float32)
+        stars = np.zeros((6, self.rows, self.width, 3), np.float32)
         scale = self.width / 1920
-        for n in range(3300):
+        for n in range(5200):
             x, y = rng.uniform(0, self.width), rng.uniform(0, self.rows)
-            m, r = rng.random() ** 10 * 1.7 + .05, rng.random()
-            r = (.55 + .35 * r * min(m, 1)) * max(scale, .55)
+            # As in the real sky, each step fainter has many more stars: a few are bright and most are barely seen.
+            m = min(.045 * (1 - rng.random()) ** -.75, 2.6)
+            r, warm = (.50 + .22 * min(m, 1.6)) * max(scale, .55), rng.normal(0, .13)
             i, j, wide = int(x), int(y), int(3 * max(scale, 1))
             yy, xx = np.mgrid[max(j - wide, 0):min(j + wide + 1, self.rows), max(i - wide, 0):min(i + wide + 1, self.width)]
-            stars[n % 6, yy, xx] += m * np.exp(-((xx + .5 - x) ** 2 + (yy + .5 - y) ** 2) / r ** 2) * min(1, (.75 / r) ** 2)
-        return stars * ss(0, .16, self.slope)
+            # Small pictures dim the stars that cannot be drawn small enough. The size of the picture does not matter otherwise.
+            dim = min(1, (.75 * max(scale, 1) / r) ** 2)
+            spot = m * dim * np.exp(-((xx + .5 - x) ** 2 + (yy + .5 - y) ** 2) / r ** 2)
+            stars[n % 6, yy, xx] += spot[..., None] * np.array([.94 + warm, .97, 1.06 - warm])
+        # The air near the horizon hides the faint ones.
+        return stars * ss(.02, .42, self.slope)[..., None]
 
     def sky(self, t, seconds):
         clock, width, rows = Clock(t, seconds), self.width, self.rows
@@ -241,16 +250,16 @@ class Picture:
         wide = .030 + .006 * depth
         out = np.zeros((rows, width, 3), np.float32)
         for k in range(3):
-            z, bright, edge, length = curtains(x, k, clock)
+            z, bright, edge, soft, length = curtains(x, k, clock)
             near = np.exp(-((depth - z) / wide) ** 2) * bright * thick / wide
             cols, steps = np.nonzero(near > 2e-3)
             for start in range(0, len(cols), 6000):
                 c, d = cols[start:start + 6000], steps[start:start + 6000]
                 u = self.slope * depth[d] - edge[c, d]
-                ray = near[c, d] * ss(-.05, .13, u) * np.exp(-np.maximum(u, 0) / length[c, d])
+                ray = near[c, d] * ss(-soft[c, d], .13, u) * np.exp(-np.maximum(u, 0) / length[c, d])
                 high, low = ss(.30, 1.5, u), ss(.09, 0, u)
                 first = np.flatnonzero(np.r_[True, c[1:] != c[:-1]])
-                for channel, (one, up, down) in enumerate(((.10, .62, .20), (1, -.74, -.12), (.36, .52, .10))):
+                for channel, (one, up, down) in enumerate(((.10, .62, .03), (1, -.74, -.04), (.36, .52, .03))):
                     out[:, c[first], channel] += np.add.reduceat(ray * (one + up * high + down * low), first, 1)
         out *= .30 * AURORA
         # A soft glow around the curtains, as thin air and the eye spread the light. Worked out at a quarter of the size.
@@ -258,10 +267,12 @@ class Picture:
         small = np.pad(out, ((0, -rows % q), (0, -width % q), (0, 0)), "edge")
         small = small.reshape(small.shape[0] // q, q, small.shape[1] // q, q, 3).mean((1, 3))
         glow = bigger(blur(blur(small, .030 * width / q, 0), .030 * width / q, 1), q, rows, width)
-        aurora = out * .85 + glow * .62
+        # Wide light in the air, also below the curtains: without it the dark sky there looks like a mountain.
+        air = bigger(blur(blur(small, .075 * width / q, 0), .11 * width / q, 1), q, rows, width)
+        aurora = out * .85 + glow * .55 + air * .30
         twinkle = [1 + .22 * math.sin(TAU * (n % 3 + max(round(seconds / 6), 1)) * t + n * 1.7) for n in range(6)]
-        stars = np.tensordot(np.array(twinkle, np.float32), self.stars, 1) * np.exp(-3.2 * aurora.sum(-1))
-        return self.base + aurora + stars[..., None] * np.array([.92, .96, 1.08], np.float32), aurora
+        stars = np.tensordot(np.array(twinkle, np.float32), self.stars, 1) * np.exp(-3.2 * aurora.sum(-1))[..., None]
+        return self.base + aurora + stars, aurora
 
     def draw(self, t, seconds, seed):
         full, aurora = self.sky(t, seconds)
@@ -272,7 +283,7 @@ class Picture:
             c = .92 * aurora[:, i * third:(i + 1) * third].mean((0, 1)) + .08 * every
             # The snow follows the changes of the aurora softly, as the eye does. The numbers are from the accepted still.
             c = c * math.sqrt((.0124, .0240, .0095)[i] / max(c.mean(), 1e-5))
-            colours.append((.76 * c + .24 * c.mean() * np.array([.85, 1.05, 1.15])) * SNOWLIGHT)
+            colours.append((TINT * c + (1 - TINT) * c.mean() * np.array(NEUTRAL)) * SNOWLIGHT)
         colours += [np.array(NIGHT) + .06 * every, np.full(3, CABIN)]
         colours = np.array(colours, np.float32)
         low = (np.array([.0085, .0190, .0290]) + .16 * every).astype(np.float32)
