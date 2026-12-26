@@ -120,7 +120,7 @@ and (760, 815, 340, 105) at 1920×1080.
   the next decoder queued even after that timeout. Test rapid left/right changes and Home/return on
   the slowest supported TV, including while a visitor is playing.
 
-## Re-encoded candidates compared with media-v10
+## [Media-v11](https://github.com/olljanat-ai/lapin-tunnelma/releases/tag/media-v11) compared with media-v10
 
 All seven files have a single keyframe at zero. Each row gives the wrap or actual
 visitor entry / exit scores, then the mean luma SSIM against the original render
@@ -141,4 +141,4 @@ filter uses the preceding second of the same loop to initialize temporal denoisi
 Check fine wood texture, sparks and fast flame edges for softening. The aurora
 uses the original v10 frames with a longer GOP. The dark sky and the far forest
 still need a TV check. All three wraps remain larger than their internal steps.
-The test set totals 185,021,176 bytes. No TV playback was measured.
+The seven published files total 185,021,176 bytes. No TV playback was measured.
