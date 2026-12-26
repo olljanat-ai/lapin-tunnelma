@@ -30,6 +30,28 @@ Old copies stay in the git history. Leave them: rewriting history is not worth t
 
 On a new computer: `./tools/win/media.ps1 fetch`.
 
+## Check the encoded loops
+
+After fetching the videos or preparing a new set, run from the project root:
+
+    python tools/check-loops.py
+    python tools/check-loops.py --measure
+
+The first command needs Python 3.8+ and ffprobe. It checks the current 1080p H.264 format,
+the first keyframe, the full 30-second presentation timeline and the absence of other tracks.
+It compares the AVC configuration of each snowfall visitor with the base clip because
+`VideoLoop` switches files without reconfiguring the decoder. This byte comparison is stricter
+than the player's comparison of the extracted codec data.
+
+The second command also needs NumPy installed and FFmpeg 5.1+ on PATH. It decodes every frame and prints
+mean absolute luma differences in 8-bit levels. Compare the loop and visitor transitions with
+ordinary steps and other keyframes. These numbers guide visual inspection. A local jump can
+hide in a full-frame average, and a keyframe can change fine texture across the whole picture.
+See [the scene review](SCENE_REVIEW.md) for measurements and TV checks.
+
+Both commands accept explicit MP4 paths. Include `snowfall.mp4` when testing a visitor.
+They inspect the supplied files only. Use the fetch or checksum step above to verify membership.
+
 ## Rules
 
 - `publish` puts files on the internet. Ask the owner before running it, every time.
