@@ -37,7 +37,7 @@ def encode(target, source, options):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scene", choices=["snowfall"])
+    parser.add_argument("scene", choices=["snowfall", "fire"])
     parser.add_argument("destination", type=Path)
     parser.add_argument("--blender", type=Path, default=Path("blender"), help="folder containing render outputs")
     args = parser.parse_args()
@@ -51,6 +51,16 @@ def main():
                 "-x264-params", "zones=0,0,q=9/1,4,q=14/5,12,b=1.6/"
                                 "887,894,b=1.6/895,898,q=14/899,899,q=9",
             ])
+    elif args.scene == "fire":
+        # Feed the final second through the temporal filter before frame 1. Discard
+        # that warmup so the first frame sees the same history on every wrap.
+        master = args.blender / "campfire/out/hd/campfire_full_hd.mp4"
+        encode(out / "fire_far.mp4", ["-stream_loop", "1", "-i", str(master)], [
+            "-vf", "trim=start_frame=870,hqdn3d=4:3:4:3,"
+                   "trim=start_frame=30:end_frame=930,setpts=PTS-STARTPTS",
+            "-crf", "17", "-maxrate", "5M", "-bufsize", "10M",
+            "-x264-params", "zones=0,3,q=16/895,899,q=16",
+        ])
 
 
 if __name__ == "__main__":
