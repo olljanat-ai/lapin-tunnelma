@@ -30,6 +30,24 @@ Old copies stay in the git history. Leave them: rewriting history is not worth t
 
 On a new computer: `./tools/win/media.ps1 fetch`.
 
+## Encode the seven 30-second loops
+
+Use the original render outputs listed in `tools/encode-loops.py` and FFmpeg with libx264.
+The campfire input is the full 900-frame, 1080p cloud master. The other scenes use
+numbered PPM or PNG files. The app's compressed MP4s are unsuitable as source masters.
+Use a fresh destination folder. Add `--blender /path/to/blender` to read another
+checkout's render folders without changing them.
+
+    python tools/encode-loops.py snowfall build/loops
+    python tools/encode-loops.py fire build/loops
+    python tools/encode-loops.py aurora build/loops
+    python tools/check-loops.py --measure build/loops/*.mp4
+
+In PowerShell the last command is
+`python tools/check-loops.py --measure (Get-ChildItem build/loops/*.mp4).FullName`.
+Check all seven files together. Rate control can produce slightly different file sizes
+and checksums across runs. Keep the exact set that passed review for publication.
+
 ## Check the encoded loops
 
 After fetching the videos or preparing a new set, run from the project root:
@@ -51,6 +69,10 @@ See [the scene review](SCENE_REVIEW.md) for measurements and TV checks.
 
 Both commands accept explicit MP4 paths. Include `snowfall.mp4` when testing a visitor.
 They inspect the supplied files only. Use the fetch or checksum step above to verify membership.
+
+Both GitHub builds run `sh tools/check-playback.sh` after fetching the pinned media.
+It tests recovery and rapid scene changes on the host JVM and runs `--decode` to verify
+all 900 frames per file with FFmpeg. It needs no NumPy or Android SDK.
 
 ## Rules
 

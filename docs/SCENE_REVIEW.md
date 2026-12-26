@@ -109,16 +109,36 @@ green/blue ordering holds at 0 and 20 s. To reproduce, decode to RGB24 with
 FFmpeg and average the rectangles (x, y, width, height) (50, 900, 300, 150)
 and (760, 815, 340, 105) at 1920×1080.
 
-## Playback risks found in code
+## Playback changes in PR #20
 
-* `VideoLoop.startNext` sets `rareUsed` on entry but leaves it set after returning to
-  ordinary snow. A later exception in normal playback can therefore remove a healthy
-  visitor for the rest of that player's lifetime and restart playback. To reproduce,
-  inject a normal read failure several loops after a successful visit. A fix should
-  account for queued visitor frames until output reaches the normal clip again.
-* `VideoLoop.stop` joins for up to two seconds on the UI thread. If a codec stalls
-  longer, the next player can start while the old one still owns the surface. Test
-  rapid left/right changes and Home/return on the slowest supported TV, watching for
-  stalled input, overlapping decoder sessions and surface errors.
+* `Visit` replaces the stale last-visitor flag. It tracks the first normal presentation
+  timestamp after a visit. Once normal output resumes, a later error cannot remove a
+  healthy visitor. A normal extractor failure clears the flag even while a visit drains.
+* Scene changes signal the current task to stop. A single worker releases the old
+  decoder before running the next task and skips canceled requests. Only surface
+  destruction waits for completion, for at most two seconds. A slow release keeps
+  the next decoder queued even after that timeout. Test rapid left/right changes and Home/return on
+  the slowest supported TV, including while a visitor is playing.
 
-These are inspection findings. Neither failure was reproduced on a TV.
+## Re-encoded candidates compared with media-v10
+
+All seven files have a single keyframe at zero. Each row gives the wrap or actual
+visitor entry / exit scores, then the mean luma SSIM against the original render
+over 900 frames. Lower transition differences and higher SSIM are preferable here.
+
+| Clip | v10 transition | New transition | v10 SSIM | New SSIM |
+|---|---:|---:|---:|---:|
+| Fire | 1.8407 | 1.4527 | 0.9310 | 0.9333 |
+| Snow | 2.5997 | 2.3724 | 0.9531 | 0.9566 |
+| Hare | 2.6410 / 2.6398 | 2.3724 / 2.3904 | 0.9528 | 0.9563 |
+| Reindeer | 2.5997 / 2.6080 | 2.3724 / 2.3749 | 0.9526 | 0.9563 |
+| Fox | 2.6418 / 2.6494 | 2.3724 / 2.3892 | 0.9523 | 0.9562 |
+| Bear | 2.6436 / 2.6458 | 2.3971 / 2.4104 | 0.9527 | 0.9564 |
+| Aurora | 0.8203 | 0.6946 | 0.9914 | 0.9916 |
+
+Snowfall uses 8.4 Mbit/s with extra bits at the two ends of the loop. The fire
+filter uses the preceding second of the same loop to initialize temporal denoising.
+Check fine wood texture, sparks and fast flame edges for softening. The aurora
+uses the original v10 frames with a longer GOP. The dark sky and the far forest
+still need a TV check. All three wraps remain larger than their internal steps.
+The test set totals 185,021,176 bytes. No TV playback was measured.
