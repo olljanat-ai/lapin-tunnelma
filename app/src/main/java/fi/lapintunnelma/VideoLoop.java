@@ -77,8 +77,7 @@ final class VideoLoop {
     private final Map<Integer, MediaExtractor> rare = new HashMap<>();
     /** The one of all these that is being played. */
     private MediaExtractor file;
-    /** The rare video that this player has played last, or 0. */
-    private int rareUsed;
+    private final Visit visit = new Visit();
     private long rareAtMs;
     private long offsetUs;
     private long firstUs;
@@ -122,15 +121,15 @@ final class VideoLoop {
                 playFiles(fromMs);
             } catch (IOException | RuntimeException e) {
                 if (!running) return;
-                if (rareUsed == 0) {
+                if (visit.pending() == 0) {
                     Log.e(TAG, "Cannot play video", e);
                     handler.post(() -> listener.onVideoError(this));
                     return;
                 }
-                // Start again without the rare video that was played last. The others may still work.
+                // Retry only when a visitor is still in flight.
                 Log.w(TAG, "A rare video stopped the player, going on without it", e);
-                rareResources.remove(Integer.valueOf(rareUsed));
-                rareUsed = 0;
+                rareResources.remove(Integer.valueOf(visit.pending()));
+                visit.clear();
                 fromMs = 0;
             }
         }
@@ -200,6 +199,7 @@ final class VideoLoop {
             }
             if (!running) return;
             decoder.releaseOutputBuffer(out, due);
+            visit.rendered(frame.presentationTimeUs);
             positionMs = (int) (frame.presentationTimeUs % durationUs / 1000);
             if (!started) {
                 started = true;
@@ -212,6 +212,16 @@ final class VideoLoop {
     private void feed(MediaCodec decoder, int in) throws IOException {
         ByteBuffer buffer = decoder.getInputBuffer(in);
         if (buffer == null) throw new IOException("No input buffer");
+        try {
+            readAndQueue(decoder, in, buffer);
+        } catch (IOException | RuntimeException e) {
+            // Normal extractor failures belong to the base clip even while a visit drains.
+            if (file == normal && !(e instanceof MediaCodec.CodecException)) visit.clear();
+            throw e;
+        }
+    }
+
+    private void readAndQueue(MediaCodec decoder, int in, ByteBuffer buffer) throws IOException {
         int size = file.readSampleData(buffer, 0);
         if (size < 0) {
             if (frames < 2) throw new IOException("Video is empty");
@@ -219,6 +229,9 @@ final class VideoLoop {
             size = startNext(buffer);
             // The first frame of the file is shown one frame after the last one.
             offsetUs += lastUs + frameUs - file.getSampleTime();
+            if (file == normal && visit.pending() != 0) {
+                visit.returningToSnow(offsetUs + file.getSampleTime());
+            }
             frames = 0;
         }
         long time = file.getSampleTime();
@@ -235,21 +248,20 @@ final class VideoLoop {
         int video = file == normal && SystemClock.elapsedRealtime() >= rareAtMs ? chooseRare() : 0;
         if (video != 0) {
             planRare(NEXT_WAIT);
-            rareUsed = video;
-            MediaExtractor chosen = rare.get(video);
-            int size = readFirst(chosen, buffer);
+            visit.start(video);
+            file = rare.get(video);
+            int size = readFirst(file, buffer);
             if (size >= 0) {
                 Log.i(TAG, "Rare video " + context.getResources().getResourceEntryName(video));
                 timesInARow = video == lastRare ? timesInARow + 1 : 1;
                 lastRare = video;
                 if (video == Scene.SELDOM) seldomAtMs = SystemClock.elapsedRealtime() + SELDOM_WAIT_MS;
-                file = chosen;
                 return size;
             }
             Log.w(TAG, "Cannot read a rare video");
             rare.remove(video).release();
             rareResources.remove(Integer.valueOf(video));
-            rareUsed = 0;
+            visit.clear();
         }
         file = normal;
         int size = readFirst(normal, buffer);
