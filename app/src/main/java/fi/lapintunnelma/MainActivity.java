@@ -226,7 +226,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback, Vi
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
         surface = null;
+        VideoLoop last = player;
         releasePlayer();
+        if (last != null) last.awaitRelease();
     }
 
     // ---- Remote control ----
