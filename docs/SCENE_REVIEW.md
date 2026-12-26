@@ -8,6 +8,11 @@ the release digests in [media-v9](https://github.com/olljanat-ai/lapin-tunnelma/
 The extra lynx clip in v9 crosses the same clearing and pauses near the centre. It is
 [on hold](FOX_LOG.md) and absent from both `media.sha256` and `Scene.ALL`.
 
+[Media-v10](https://github.com/olljanat-ai/lapin-tunnelma/releases/tag/media-v10)
+retains all six digests and replaces only `aurora_lake.mp4` relative to v8. The
+release tag points at `e3d8705`, so checking out the tag alone still fetches v8.
+Check `media.version` when comparing an installed APK with the new release.
+
 `MainActivity` passes the selected scene's resource and visitor list to `VideoLoop`.
 Both scenes have a single selectable video. Left/right starts a new scene at zero.
 Up/down cannot select an animal. Recreating the surface also restarts the base clip.
@@ -79,6 +84,30 @@ Adding a visitor changes that seam score by at most 0.050. If a pulse is visible
 compare the 7.7 Mbit/s encode with the higher-rate media-v7 base loop on the same
 display before adjusting animal motion. These measurements cannot establish a visible
 hitch or measure hardware decoder timing. Visual observations used sampled frames.
+
+## Revontulet after media-v10 publication
+
+The new `aurora_lake.mp4` matches the published SHA-256 digest beginning
+`17a4876204bb`. All 900 frames decoded. It has the same 30-second silent HD
+format as the other scenes. The app opens it as a single looping file without
+visitors. The encoded loop step is 0.8203, inside the range of its 14 other
+keyframe changes (0.6820–0.8651). The median step is only 0.0733. On a TV,
+watch the dark sky for periodic changes in fine detail during the quiet stretch
+around 20–27 s as well as at the wrap.
+
+In `blender/aurora_lake/combine.py`, the snow lighting mixes 34% of the aurora
+colour with a cool white. The renderer softens weaker folds and draws stars
+of varied brightness. At 6.7–10 s the bright green curtain spreads across the
+centre and lights the ice below it. Around 17–20 s the brightest rays shift
+left behind the trees. The cabin windows remain a distinct warm point.
+
+The colour change is measurable against the v8 file. At 10 s the mean decoded
+RGB of the lower-left snow changes from **(50, 85, 73) to (60, 87, 93)**,
+while the ice reflection changes from **(38, 74, 62) to (50, 98, 83)**.
+The snow loses its green cast while the reflection stays green. The same
+green/blue ordering holds at 0 and 20 s. To reproduce, decode to RGB24 with
+FFmpeg and average the rectangles (x, y, width, height) (50, 900, 300, 150)
+and (760, 815, 340, 105) at 1920×1080.
 
 ## Playback risks found in code
 
