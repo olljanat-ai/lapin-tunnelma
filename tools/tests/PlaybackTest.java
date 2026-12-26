@@ -54,10 +54,12 @@ public final class PlaybackTest {
         last.start(() -> {
             if (released.get()) finished.countDown();
         });
+        assert !first.awaitRelease(1);
+        assert !skipped.awaitRelease(1);
         release.countDown();
         assert finished.await(5, TimeUnit.SECONDS);
-        last.awaitRelease();
-        skipped.awaitRelease();
+        assert last.awaitRelease(5000);
+        assert skipped.awaitRelease(5000);
         assert !stale.get();
     }
 }

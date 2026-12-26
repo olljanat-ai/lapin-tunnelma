@@ -108,7 +108,7 @@ final class VideoLoop {
     }
 
     void awaitRelease() {
-        task.awaitRelease();
+        if (!task.awaitRelease(2000)) Log.w(TAG, "Still releasing video after surface destruction");
     }
 
     private void run() {
@@ -145,7 +145,9 @@ final class VideoLoop {
             decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
             if (!task.running()) return;
             decoder.configure(format, surface, null, 0);
+            if (!task.running()) return;
             decoder.start();
+            if (!task.running()) return;
             fillScreen(decoder);
             if (fromMs > 0) normal.seekTo(fromMs * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
             play(decoder, format.getLong(MediaFormat.KEY_DURATION));
@@ -185,6 +187,7 @@ final class VideoLoop {
             if (!task.running()) return;
 
             int out = decoder.dequeueOutputBuffer(frame, WAIT_US);
+            if (!task.running()) return;
             if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) fillScreen(decoder);
             if (out < 0) continue;
 

@@ -3,6 +3,7 @@ package fi.lapintunnelma;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /** Serialize codec ownership across scene changes and activity recreation. */
 final class PlaybackTask {
@@ -33,17 +34,13 @@ final class PlaybackTask {
         stopped = true;
     }
 
-    /** SurfaceHolder requires rendering to have stopped before surfaceDestroyed returns. */
-    void awaitRelease() {
-        boolean interrupted = false;
-        while (true) {
-            try {
-                finished.await();
-                break;
-            } catch (InterruptedException e) {
-                interrupted = true;
-            }
+    /** A wedged driver must not block Home indefinitely. Even after timeout the queue stays serial. */
+    boolean awaitRelease(long timeoutMs) {
+        try {
+            return finished.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
-        if (interrupted) Thread.currentThread().interrupt();
     }
 }
