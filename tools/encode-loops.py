@@ -37,7 +37,7 @@ def encode(target, source, options):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scene", choices=["snowfall", "fire"])
+    parser.add_argument("scene", choices=["snowfall", "fire", "aurora"])
     parser.add_argument("destination", type=Path)
     parser.add_argument("--blender", type=Path, default=Path("blender"), help="folder containing render outputs")
     args = parser.parse_args()
@@ -60,6 +60,11 @@ def main():
                    "trim=start_frame=30:end_frame=930,setpts=PTS-STARTPTS",
             "-crf", "17", "-maxrate", "5M", "-bufsize", "10M",
             "-x264-params", "zones=0,3,q=16/895,899,q=16",
+        ])
+    elif args.scene == "aurora":
+        encode(out / "aurora_lake.mp4", frames(args.blender / "aurora_lake/out/final_02", "png"), [
+            "-crf", "17", "-maxrate", "5M", "-bufsize", "10M",
+            "-x264-params", "zones=0,3,b=2/896,899,b=2",
         ])
 
 
