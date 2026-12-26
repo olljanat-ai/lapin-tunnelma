@@ -65,8 +65,7 @@ final class VideoLoop {
     private final int startMs;
     private final Handler handler;
     private final Listener listener;
-    private final Thread thread;
-    private volatile boolean running = true;
+    private final PlaybackTask task = new PlaybackTask();
     private volatile int positionMs;
 
     // Used only by the video thread.
@@ -95,8 +94,7 @@ final class VideoLoop {
         this.handler = handler;
         this.listener = listener;
         positionMs = startMs;
-        thread = new Thread(this::run, "video");
-        thread.start();
+        task.start(this::run);
     }
 
     /** Position in the file, so that another variant can carry on from the same moment. */
@@ -104,23 +102,22 @@ final class VideoLoop {
         return positionMs;
     }
 
-    /** Returns when the surface is free for the next video. */
+    /** The next task runs only after playFiles has released the old decoder. */
     void stop() {
-        running = false;
-        try {
-            thread.join(2000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        task.stop();
+    }
+
+    void awaitRelease() {
+        task.awaitRelease();
     }
 
     private void run() {
         int fromMs = startMs;
-        while (running) {
+        while (task.running()) {
             try {
                 playFiles(fromMs);
             } catch (IOException | RuntimeException e) {
-                if (!running) return;
+                if (!task.running()) return;
                 if (visit.pending() == 0) {
                     Log.e(TAG, "Cannot play video", e);
                     handler.post(() -> listener.onVideoError(this));
@@ -144,7 +141,9 @@ final class VideoLoop {
         try {
             MediaFormat format = open(normal, resource);
             openRare(format);
+            if (!task.running()) return;
             decoder = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
+            if (!task.running()) return;
             decoder.configure(format, surface, null, 0);
             decoder.start();
             fillScreen(decoder);
@@ -180,9 +179,10 @@ final class VideoLoop {
         MediaCodec.BufferInfo frame = new MediaCodec.BufferInfo();
         boolean started = false;
         long clockNs = 0;
-        while (running) {
+        while (task.running()) {
             int in;
-            while (running && (in = decoder.dequeueInputBuffer(0)) >= 0) feed(decoder, in);
+            while (task.running() && (in = decoder.dequeueInputBuffer(0)) >= 0) feed(decoder, in);
+            if (!task.running()) return;
 
             int out = decoder.dequeueOutputBuffer(frame, WAIT_US);
             if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) fillScreen(decoder);
@@ -194,10 +194,10 @@ final class VideoLoop {
             else if (now - clockNs - frameNs > LATE_NS) clockNs = now - frameNs;
             long due = clockNs + frameNs;
             long wait;
-            while (running && (wait = due - AHEAD_NS - System.nanoTime()) > 0) {
+            while (task.running() && (wait = due - AHEAD_NS - System.nanoTime()) > 0) {
                 SystemClock.sleep(Math.min(wait / 1_000_000 + 1, 20));
             }
-            if (!running) return;
+            if (!task.running()) return;
             decoder.releaseOutputBuffer(out, due);
             visit.rendered(frame.presentationTimeUs);
             positionMs = (int) (frame.presentationTimeUs % durationUs / 1000);

@@ -1,8 +1,13 @@
 package fi.lapintunnelma;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /** Run on the host JVM with assertions enabled. */
 public final class PlaybackTest {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws InterruptedException {
+        switchScenes();
         Visit visit = new Visit();
         assert visit.pending() == 0;
         visit.start(42);
@@ -22,5 +27,37 @@ public final class PlaybackTest {
         visit.returningToSnow(150_000_000);
         visit.rendered(150_033_333); // first normal frame dropped
         assert visit.pending() == 0;
+    }
+
+    private static void switchScenes() throws InterruptedException {
+        PlaybackTask first = new PlaybackTask();
+        PlaybackTask skipped = new PlaybackTask();
+        PlaybackTask last = new PlaybackTask();
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(1);
+        AtomicBoolean stale = new AtomicBoolean();
+        AtomicBoolean released = new AtomicBoolean();
+        first.start(() -> {
+            started.countDown();
+            try {
+                release.await();
+                released.set(!first.running());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        assert started.await(5, TimeUnit.SECONDS);
+        first.stop();
+        skipped.start(() -> stale.set(true));
+        skipped.stop();
+        last.start(() -> {
+            if (released.get()) finished.countDown();
+        });
+        release.countDown();
+        assert finished.await(5, TimeUnit.SECONDS);
+        last.awaitRelease();
+        skipped.awaitRelease();
+        assert !stale.get();
     }
 }
