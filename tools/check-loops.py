@@ -38,6 +38,17 @@ def probe(path):
     return stream["extradata_hash"], keys
 
 
+def decode(path):
+    # CI runs without NumPy. Check actual decoder output as well as the packet table.
+    progress = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-xerror", "-i", str(path), "-fps_mode", "passthrough",
+        "-progress", "pipe:1", "-nostats", "-f", "null", "-",
+    ], text=True)
+    counts = [int(line[6:]) for line in progress.splitlines() if line.startswith("frame=")]
+    if not counts or counts[-1] != 900:
+        raise ValueError("could not decode all 900 frames")
+
+
 def measure(path, keys):
     import numpy as np
 
@@ -69,6 +80,7 @@ def measure(path, keys):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="*", type=Path, help="default: all MP4s in res/raw")
+    parser.add_argument("--decode", action="store_true", help="verify decoded frame count with FFmpeg")
     parser.add_argument("--measure", action="store_true", help="decode and compare luma (FFmpeg and NumPy)")
     args = parser.parse_args()
     files = args.files or sorted((Path(__file__).resolve().parents[1] / "app/src/main/res/raw").glob("*.mp4"))
@@ -84,6 +96,8 @@ def main():
                 snow[path.stem] = config
             if args.measure:
                 edges[path.stem] = measure(path, keys)
+            elif args.decode:
+                decode(path)
         except (ImportError, KeyError, ValueError, OSError, subprocess.CalledProcessError) as error:
             parser.error(f"{path}: {error}")
     if snow and "snowfall" not in snow:
