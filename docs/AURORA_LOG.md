@@ -12,16 +12,20 @@ The user decided that the video is made without `gcc`: `combine.py` (Python, ins
 
 ## More natural colours and sky (2026-12-26)
 
-Waits for the user's comparison. The app still has the old video. Only `combine.py` changed, so the landscape in `cache/final/` can be used as it is.
+**In the app since `media-v10` (version 0.4), published at the user's request. Not yet watched on a TV.** Only `combine.py` changed, so the landscape in `cache/final/` was used as it is.
+
+- `combine.py --preset tv --video final_02 --seconds 30 --workers 8`: 900 frames at 1920x1080 in 22 minutes, CPU only, 1.6 GB of memory for each copy.
+- `final_02`: no missing frames. Brightness 0.201 to 0.260. Last to first 0.00076; ordinary steps 0.00080 on average, 0.00095 at most.
+  The app's encoding settings: 2.2 Mbit/s, about 8 MB. Still: `review/still_10.png`.
 
 - Snow: a cool white with a little green (`TINT`, `NEUTRAL`). Before, snow, trees and ice were all the same green.
 - Lower edge of the aurora: softer, most where a fold is weak, no pink line, and wide faint light below it, so that the dark sky looks less like a mountain.
 - Stars: few bright and many faint ones, slightly different colours, fewer near the horizon. They are now as bright in 4K as in Full HD.
 - Checked on a cloud machine with the real sky and a stand-in landscape made from the app's video: the loop closes (last to first 0.00016,
-  ordinary steps 0.00011-0.00030, sky only). **Not checked: the real landscape, the reflection in the ice, and the movement on a TV.**
+  ordinary steps 0.00011-0.00030, sky only). The real landscape and the reflection in the ice were checked later, in `final_02`.
 - Rejected: softness that follows single rays (dark spikes like a skyline); much light below the aurora (washed-out sky).
 - The 150 frames in `out/final_4k` have the old look: use a new name for the next 4K video.
-- Next: `combine.py --preset tv --number 09`, compare with frame 300 of the app's video, then a 10 s preview.
+- Next: watch it on the TV, above all for pulsing.
 
 ## 4K test clip (2026-12-25)
 
